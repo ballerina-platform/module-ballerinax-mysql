@@ -30,6 +30,7 @@ import io.ballerina.stdlib.sql.observability.ObservabilityUtils;
 import io.ballerina.stdlib.sql.utils.ErrorGenerator;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -84,13 +85,17 @@ public class ClientProcessor {
                         "FailoverConfig's 'failoverServers' field cannot be an empty array.");
             }
 
+            // Connector/J 9 names the retry properties after the source; earlier versions only know the old names.
+            boolean legacyRetryNames = !hasDataSourceSetter("setSecondsBeforeRetrySource");
             if (failover.containsKey(Constants.FailoverConfig.TIME_BEFORE_RETRY)) {
-                properties.put(Constants.DatabaseProps.TIME_BEFORE_RETRY,
+                properties.put(legacyRetryNames ? Constants.DatabaseProps.LEGACY_TIME_BEFORE_RETRY
+                                : Constants.DatabaseProps.TIME_BEFORE_RETRY,
                         failover.getIntValue(Constants.FailoverConfig.TIME_BEFORE_RETRY));
             }
 
             if (failover.containsKey(Constants.FailoverConfig.QUERIES_BEFORE_RETRY)) {
-                properties.put(Constants.DatabaseProps.QUERIES_BEFORE_RETRY,
+                properties.put(legacyRetryNames ? Constants.DatabaseProps.LEGACY_QUERIES_BEFORE_RETRY
+                                : Constants.DatabaseProps.QUERIES_BEFORE_RETRY,
                         failover.getIntValue(Constants.FailoverConfig.QUERIES_BEFORE_RETRY));
             }
 
@@ -148,5 +153,14 @@ public class ClientProcessor {
 
     public static Object close(BObject client) {
         return io.ballerina.stdlib.sql.nativeimpl.ClientProcessor.close(client);
+    }
+
+    private static boolean hasDataSourceSetter(String name) {
+        try {
+            return Arrays.stream(Class.forName(Constants.MYSQL_DATASOURCE_NAME).getMethods())
+                    .anyMatch(method -> method.getName().equals(name));
+        } catch (ClassNotFoundException e) {
+            return false;
+        }
     }
 }

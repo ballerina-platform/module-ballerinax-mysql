@@ -8,6 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Changed
 - Upgrade CDC dependencies to the Debezium 3.5.1-compatible release line.
+- [Support the failover retry properties of MySQL Connector/J 9](https://github.com/ballerina-platform/ballerina-library/issues/9937)
 
 ## [1.18.0] - 2026-04-03
 

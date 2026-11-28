@@ -134,7 +134,7 @@ function testConnectionServerRejection() returns error? {
     }
 
     if data4 is error {
-        test:assertTrue(strings:includes(data4.message(), "Data source rejected establishment of connection"), data4.message());
+        test:assertTrue(strings:includes(data4.message(), "Too many connections"), data4.message());
     } else {
         test:assertFail("Error expected.");
     }

@@ -16,6 +16,7 @@
 
 import ballerina/crypto;
 import ballerina/jballerina.java;
+import ballerina/log;
 import ballerina/sql;
 
 # MySQL database client that enables interaction with MySQL servers and supports standard SQL operations.
@@ -43,6 +44,7 @@ public isolated client class Client {
             options: options,
             connectionPool: connectionPool
         };
+        _ = warnOnUrlSyntax(clientConfig);
         return createClient(self, clientConfig, sql:getGlobalConnectionPool());
     }
 
@@ -214,6 +216,31 @@ public type SecureSocket record {|
     crypto:TrustStore cert?;
     boolean allowPublicKeyRetrieval = false;
 |};
+
+const URL_SYNTAX_CHARACTERS = "/?&;=()#,";
+
+isolated function warnOnUrlSyntax(ClientConfiguration clientConf) returns string[] {
+    map<string?> fields = {host: clientConf.host, database: clientConf.database};
+    FailoverServer[] failoverServers = clientConf.options?.failoverConfig?.failoverServers ?: [];
+    foreach int i in 0 ..< failoverServers.length() {
+        fields[string `failoverConfig.failoverServers[${i}].host`] = failoverServers[i].host;
+    }
+    string[] flagged = [];
+    foreach [string, string?] [name, value] in fields.entries() {
+        if value is () {
+            continue;
+        }
+        foreach string:Char c in value {
+            if URL_SYNTAX_CHARACTERS.includes(c) {
+                log:printWarn("The `" + name + "` value contains URL syntax (`" + c + "`); it is inserted into the "
+                    + "connection URL as given. Such values will be rejected in a future major version.");
+                flagged.push(name);
+                break;
+            }
+        }
+    }
+    return flagged;
+}
 
 isolated function createClient(Client mysqlClient, ClientConfiguration clientConf,
     sql:ConnectionPool globalConnPool) returns sql:Error? = @java:Method {

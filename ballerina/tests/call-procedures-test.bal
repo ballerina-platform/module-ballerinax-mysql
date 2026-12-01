@@ -146,6 +146,23 @@ function testCallWithStringTypesWithAnotherUser() returns error? {
     groups: ["procedures"],
     dependsOn: [testCallWithStringTypesWithAnotherUser]
 }
+function testCallWithAnotherUserTypedOptionPriorityOverProperties() returns error? {
+    Options opt = {
+        ssl: {
+            allowPublicKeyRetrieval: true
+        },
+        noAccessToProcedureBodies: true,
+        properties: {allowPublicKeyRetrieval: false, noAccessToProcedureBodies: false}
+    };
+    Client dbClient = check new (host, user1, password, proceduresDb, port, opt);
+    _ = check dbClient->call(`{call InsertStringData(5,'test1', 'test2', 'c', 'test3', 'd', 'test4')};`);
+    check dbClient.close();
+}
+
+@test:Config {
+    groups: ["procedures"],
+    dependsOn: [testCallWithStringTypesWithAnotherUser]
+}
 function testCallWithStringTypesReturnsDataMultiple() returns error? {
     Client dbClient = check new (host, user, password, proceduresDb, port);
     sql:ProcedureCallResult ret = check dbClient->call(`{call SelectStringDataMultiple()}`, [StringDataForCall, StringDataSingle]);

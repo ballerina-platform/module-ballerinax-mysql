@@ -106,6 +106,24 @@ public isolated function init(string host = "localhost", string? user = "root",
   over the `properties` entry of the same name, compared ignoring case, and that entry is ignored. This includes
   the fields that have a default value (`connectTimeout`, `noAccessToProcedureBodies`), and the `url`, `user`,
   `password`, `serverName`, `databaseName`, `port` and `portNumber` properties.
+
+  The names in `properties` are driver property names, not `mysql:Options` field names. A `properties` entry
+  is ignored only when the `mysql:Options` field for that driver property is given or has a default value;
+  otherwise the entry is applied. The `mysql:Options` fields set the following driver properties:
+
+  | `mysql:Options` field | Driver property |
+  |---|---|
+  | `connectTimeout` | `connectTimeout` |
+  | `socketTimeout` | `socketTimeout` |
+  | `serverTimezone` | `serverTimezone` |
+  | `noAccessToProcedureBodies` | `noAccessToProcedureBodies` |
+  | `ssl.mode` | `sslMode` |
+  | `ssl.key` | `clientCertificateKeyStoreUrl`, `clientCertificateKeyStorePassword`, `clientCertificateKeyStoreType` |
+  | `ssl.cert` | `trustCertificateKeyStoreUrl`, `trustCertificateKeyStorePassword`, `trustCertificateKeyStoreType` |
+  | `ssl.allowPublicKeyRetrieval` | `allowPublicKeyRetrieval` |
+  | `failoverConfig.timeBeforeRetry` | `secondsBeforeRetryMaster` |
+  | `failoverConfig.queriesBeforeRetry` | `queriesBeforeRetryMaster` |
+  | `failoverConfig.failoverReadOnly` | `failOverReadOnly` |
 * URL syntax in connection values
 
   The `host`, `database` and failover server `host` values are inserted into the connection URL. The client

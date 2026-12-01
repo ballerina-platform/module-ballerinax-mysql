@@ -22,6 +22,10 @@ import io.ballerina.runtime.api.values.BDecimal;
 import io.ballerina.runtime.api.values.BMap;
 import io.ballerina.runtime.api.values.BString;
 
+import java.util.Arrays;
+import java.util.Locale;
+import java.util.Set;
+
 import static io.ballerina.stdlib.mysql.Constants.Options.ACCESS_TO_PROCEDURE_BODIES;
 
 /**
@@ -30,6 +34,31 @@ import static io.ballerina.stdlib.mysql.Constants.Options.ACCESS_TO_PROCEDURE_BO
  * @since 1.2.0
  */
 public class Utils {
+
+    private static final Set<String> CLIENT_OWNED_PROPERTIES = Set.of("url", "user", "password", "servername",
+            "databasename", "port", "portnumber");
+
+    /**
+     * Adds the user-given driver properties that the client does not set itself.
+     *
+     * @param userProperties the `properties` map of the options, or null
+     * @param options        the driver properties set from the typed options
+     */
+    public static void addUserProperties(BMap<BString, Object> userProperties, BMap<BString, Object> options) {
+        if (userProperties == null) {
+            return;
+        }
+        for (BString name : userProperties.getKeys()) {
+            // Property names resolve to data source setters ignoring the case of the first letter, and the
+            // driver keeps aliases that differ only in case.
+            boolean setByClient = CLIENT_OWNED_PROPERTIES.contains(name.getValue().toLowerCase(Locale.ROOT))
+                    || Arrays.stream(options.getKeys())
+                    .anyMatch(key -> key.getValue().equalsIgnoreCase(name.getValue()));
+            if (!setByClient) {
+                options.put(name, userProperties.get(name));
+            }
+        }
+    }
 
     public static void processOptionsMap(BMap mysqlOptions, BMap<BString, Object> options) {
         addSSLOptions(mysqlOptions.getMapValue(Constants.Options.SSL), options);

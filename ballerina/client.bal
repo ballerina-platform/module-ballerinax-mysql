@@ -16,7 +16,6 @@
 
 import ballerina/crypto;
 import ballerina/jballerina.java;
-import ballerina/log;
 import ballerina/sql;
 
 # MySQL database client that enables interaction with MySQL servers and supports standard SQL operations.
@@ -44,7 +43,7 @@ public isolated client class Client {
             options: options,
             connectionPool: connectionPool
         };
-        _ = warnOnUrlSyntax(clientConfig);
+        check checkUrlSyntax(clientConfig);
         return createClient(self, clientConfig, sql:getGlobalConnectionPool());
     }
 
@@ -143,6 +142,7 @@ type ClientConfiguration record {|
 # + socketTimeout - Socket read/write timeout in seconds (0 means no timeout)
 # + serverTimezone - Server timezone configuration for handling temporal values
 # + noAccessToProcedureBodies - Allow procedure calls when metadata access is limited
+# + properties - Additional driver properties. A property that the client itself sets is ignored
 public type Options record {|
     SecureSocket ssl?;
     FailoverConfig failoverConfig?;
@@ -151,6 +151,7 @@ public type Options record {|
     decimal socketTimeout = 0;
     string serverTimezone?;
     boolean noAccessToProcedureBodies = false;
+    map<string|int|boolean> properties?;
 |};
 
 # Configuration to be used for server failover.
@@ -219,27 +220,23 @@ public type SecureSocket record {|
 
 const URL_SYNTAX_CHARACTERS = "/?&;=()#,";
 
-isolated function warnOnUrlSyntax(ClientConfiguration clientConf) returns string[] {
+isolated function checkUrlSyntax(ClientConfiguration clientConf) returns sql:ApplicationError? {
     map<string?> fields = {host: clientConf.host, database: clientConf.database};
     FailoverServer[] failoverServers = clientConf.options?.failoverConfig?.failoverServers ?: [];
     foreach int i in 0 ..< failoverServers.length() {
-        fields[string `failoverConfig.failoverServers[${i}].host`] = failoverServers[i].host;
+        fields[string `options.failoverConfig.failoverServers[${i}].host`] = failoverServers[i].host;
     }
-    string[] flagged = [];
     foreach [string, string?] [name, value] in fields.entries() {
         if value is () {
             continue;
         }
         foreach string:Char c in value {
             if URL_SYNTAX_CHARACTERS.includes(c) {
-                log:printWarn("The `" + name + "` value contains URL syntax (`" + c + "`); it is inserted into the "
-                    + "connection URL as given. Such values will be rejected in a future major version.");
-                flagged.push(name);
-                break;
+                return error sql:ApplicationError("The `" + name + "` value contains the URL syntax character `" + c
+                    + "`. Pass driver properties in `options.properties`.");
             }
         }
     }
-    return flagged;
 }
 
 isolated function createClient(Client mysqlClient, ClientConfiguration clientConf,

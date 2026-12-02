@@ -79,7 +79,7 @@ public class StaticCodeAnalyzerTest {
     // Lines are zero-based, as reported by the scan tool.
     private static int[] getExpectedIssueLines(MySQLRule rule) {
         return switch (rule) {
-            case USE_SECURE_PASSWORD -> new int[]{36, 37, 38, 39, 40, 41, 42, 43, 44, 45};
+            case USE_SECURE_PASSWORD -> new int[]{36, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46, 47};
         };
     }
 

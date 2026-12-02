@@ -2,8 +2,7 @@
  * Copyright (c) 2026, WSO2 LLC. (http://www.wso2.org)
  *
  * WSO2 LLC. licenses this file to you under the Apache License,
- * Version 2.0 (the "License");
- * You may not use this file except
+ * Version 2.0 (the "License"); you may not use this file except
  * in compliance with the License.
  * You may obtain a copy of the License at
  *
@@ -20,6 +19,7 @@
 package io.ballerina.stdlib.mysql.compiler.staticcodeanalyzer;
 
 import io.ballerina.compiler.api.SemanticModel;
+import io.ballerina.compiler.api.symbols.ParameterSymbol;
 import io.ballerina.compiler.api.symbols.Symbol;
 import io.ballerina.compiler.syntax.tree.ExpressionNode;
 import io.ballerina.compiler.syntax.tree.FunctionArgumentNode;
@@ -64,14 +64,19 @@ public class ClientInitializationContext {
                 }
                 position++;
             } else if (argument instanceof NamedArgumentNode namedArgument) {
-                bound.put(unquote(namedArgument.argumentName().name().text()), namedArgument.expression());
+                bound.put(getParameterName(namedArgument), namedArgument.expression());
             }
         }
         this.arguments = Map.copyOf(bound);
     }
 
-    private static String unquote(String identifier) {
-        return identifier.startsWith(QUOTED_IDENTIFIER_PREFIX) ? identifier.substring(1) : identifier;
+    // The bound parameter's declared name, so that quoted and escaped spellings such as `'password` match it.
+    private String getParameterName(NamedArgumentNode namedArgument) {
+        String written = namedArgument.argumentName().name().text();
+        return this.semanticModel.symbol(namedArgument.argumentName())
+                .filter(ParameterSymbol.class::isInstance)
+                .flatMap(Symbol::getName)
+                .orElse(written.startsWith(QUOTED_IDENTIFIER_PREFIX) ? written.substring(1) : written);
     }
 
     public Location getInitializationLocation() {

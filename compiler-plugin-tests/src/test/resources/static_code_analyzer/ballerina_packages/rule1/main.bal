@@ -44,6 +44,8 @@ public function main() returns error? {
     mysql:Client templateEmpty = check new (host, user, string ``);
     Database aliasedEmpty = check new (host, user, "");
     mysql:Client castEmpty = check new (host, user, <string>"");
+    mysql:Client quotedEscapedName = check new (host, user, 'passw\u{6f}rd = "");
+    mysql:Client escapedName = check new (host, user, pass\u{77}ord = "");
 
     mysql:Client namedConfigured = check new (password = password, user = user, host = host);
     mysql:Client literal = check new (host, user, "s3cr3t", "examples");

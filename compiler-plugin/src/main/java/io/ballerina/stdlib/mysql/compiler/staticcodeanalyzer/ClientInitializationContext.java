@@ -30,7 +30,6 @@ import io.ballerina.projects.Document;
 import io.ballerina.scan.Reporter;
 import io.ballerina.tools.diagnostics.Location;
 
-import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -47,27 +46,28 @@ public class ClientInitializationContext {
     private final Document document;
     private final SemanticModel semanticModel;
     private final Location initializationLocation;
-    private final List<ExpressionNode> positionalArguments;
-    private final Map<String, ExpressionNode> namedArguments;
+    private final Map<String, ExpressionNode> arguments;
 
     public ClientInitializationContext(Reporter reporter, Document document, SemanticModel semanticModel,
-                                       ExpressionNode newExpression,
+                                       ExpressionNode newExpression, List<String> initParameterNames,
                                        SeparatedNodeList<FunctionArgumentNode> arguments) {
         this.reporter = reporter;
         this.document = document;
         this.semanticModel = semanticModel;
         this.initializationLocation = newExpression.location();
-        List<ExpressionNode> positional = new ArrayList<>();
-        Map<String, ExpressionNode> named = new HashMap<>();
+        Map<String, ExpressionNode> bound = new HashMap<>();
+        int position = 0;
         for (FunctionArgumentNode argument : arguments) {
             if (argument instanceof PositionalArgumentNode positionalArgument) {
-                positional.add(positionalArgument.expression());
+                if (position < initParameterNames.size()) {
+                    bound.put(initParameterNames.get(position), positionalArgument.expression());
+                }
+                position++;
             } else if (argument instanceof NamedArgumentNode namedArgument) {
-                named.put(unquote(namedArgument.argumentName().name().text()), namedArgument.expression());
+                bound.put(unquote(namedArgument.argumentName().name().text()), namedArgument.expression());
             }
         }
-        this.positionalArguments = List.copyOf(positional);
-        this.namedArguments = Map.copyOf(named);
+        this.arguments = Map.copyOf(bound);
     }
 
     private static String unquote(String identifier) {
@@ -81,13 +81,8 @@ public class ClientInitializationContext {
     /**
      * Get the argument for a parameter, whether it was passed by name or by position.
      */
-    public Optional<ExpressionNode> getArgument(int position, String parameterName) {
-        ExpressionNode named = this.namedArguments.get(parameterName);
-        if (named != null) {
-            return Optional.of(named);
-        }
-        return position < this.positionalArguments.size()
-                ? Optional.of(this.positionalArguments.get(position)) : Optional.empty();
+    public Optional<ExpressionNode> getArgument(String parameterName) {
+        return Optional.ofNullable(this.arguments.get(parameterName));
     }
 
     public Optional<Symbol> getSymbol(ExpressionNode expression) {

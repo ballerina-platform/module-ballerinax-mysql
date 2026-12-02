@@ -37,12 +37,11 @@ import static io.ballerina.stdlib.mysql.compiler.staticcodeanalyzer.MySQLRule.US
 public class SecurePasswordRule implements ClientInitializationRule {
 
     private static final String PASSWORD_PARAM = "password";
-    private static final int PASSWORD_POSITION = 2;
     private static final String EMPTY_STRING_LITERAL = "\"\"";
 
     @Override
     public void analyze(ClientInitializationContext context) {
-        context.getArgument(PASSWORD_POSITION, PASSWORD_PARAM)
+        context.getArgument(PASSWORD_PARAM)
                 .filter(password -> isEmptyPassword(context, password))
                 .ifPresent(password -> context.reportIssue(context.getInitializationLocation(), getRuleId()));
     }

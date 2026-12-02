@@ -24,7 +24,6 @@ import io.ballerina.projects.directory.BuildProject;
 import io.ballerina.projects.environment.Environment;
 import io.ballerina.projects.environment.EnvironmentBuilder;
 import io.ballerina.scan.Issue;
-import io.ballerina.scan.RuleKind;
 import io.ballerina.scan.Source;
 import io.ballerina.scan.test.Assertions;
 import io.ballerina.scan.test.TestOptions;
@@ -39,6 +38,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.util.Arrays;
+import java.util.Comparator;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -49,7 +49,7 @@ public class StaticCodeAnalyzerTest {
             .get("src", "test", "resources", "static_code_analyzer", "ballerina_packages").toAbsolutePath();
     private static final Path JSON_RULES_FILE_PATH = Paths
             .get("../", "compiler-plugin", "src", "main", "resources", "rules.json").toAbsolutePath();
-    private static final Path DISTRIBUTION_PATH = Paths.get("../", "target", "ballerina-runtime");
+    private static final Path DISTRIBUTION_PATH = Paths.get("../", "target", "ballerina-runtime").toAbsolutePath();
     private static final String MAIN_BAL = "main.bal";
 
     @Test
@@ -63,9 +63,12 @@ public class StaticCodeAnalyzerTest {
     @Test
     public void testStaticCodeRules() {
         for (MySQLRule rule : MySQLRule.values()) {
-            List<Issue> issues = scan("rule" + rule.getId());
+            ByteArrayOutputStream console = new ByteArrayOutputStream();
+            List<Issue> issues = scan("rule" + rule.getId(), console).stream()
+                    .sorted(Comparator.comparingInt(issue -> issue.location().lineRange().startLine().line()))
+                    .toList();
             int[] expectedLines = getExpectedIssueLines(rule);
-            Assert.assertEquals(issues.size(), expectedLines.length);
+            Assert.assertEquals(issues.size(), expectedLines.length, console.toString(UTF_8));
             for (int index = 0; index < expectedLines.length; index++) {
                 Assertions.assertIssue(issues, index, getRuleId(rule), MAIN_BAL, expectedLines[index],
                         expectedLines[index], Source.BUILT_IN);
@@ -84,14 +87,14 @@ public class StaticCodeAnalyzerTest {
         return "ballerinax/mysql:" + rule.getId();
     }
 
-    private static List<Issue> scan(String packageName) {
+    private static List<Issue> scan(String packageName, ByteArrayOutputStream console) {
         Project project = BuildProject.load(getEnvironmentBuilder(), RESOURCE_PACKAGES_DIRECTORY.resolve(packageName));
-        PrintStream console = new PrintStream(new ByteArrayOutputStream(), true, UTF_8);
-        TestRunner testRunner = new TestRunner(TestOptions.builder(project).setOutputStream(console).build());
+        PrintStream output = new PrintStream(console, true, UTF_8);
+        TestRunner testRunner = new TestRunner(TestOptions.builder(project).setOutputStream(output).build());
         testRunner.performScan();
         for (MySQLRule rule : MySQLRule.values()) {
             Assertions.assertRule(testRunner.getRules(), getRuleId(rule), rule.getRule().description(),
-                    RuleKind.VULNERABILITY);
+                    rule.getRule().kind());
         }
         return testRunner.getIssues();
     }

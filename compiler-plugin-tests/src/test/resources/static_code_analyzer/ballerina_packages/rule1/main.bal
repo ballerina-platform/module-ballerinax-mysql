@@ -52,6 +52,8 @@ public function main() returns error? {
     Database aliasedConfigured = check new (host, user, password);
     mysql:Client noPassword = check new (host, user);
     mysql:Client nilPassword = check new (host, user, (), "examples");
+    mysql:Client emptyUser = check new (host, "", password);
+    mysql:Client emptyDatabase = check new (host, user, password, "");
     mysql:Client defaults = check new ();
 }
 

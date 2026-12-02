@@ -20,6 +20,8 @@
 package io.ballerina.stdlib.mysql.compiler.staticcodeanalyzer;
 
 import io.ballerina.compiler.api.symbols.ClassSymbol;
+import io.ballerina.compiler.api.symbols.FunctionTypeSymbol;
+import io.ballerina.compiler.api.symbols.MethodSymbol;
 import io.ballerina.compiler.api.symbols.ModuleSymbol;
 import io.ballerina.compiler.api.symbols.TypeReferenceTypeSymbol;
 import io.ballerina.compiler.api.symbols.TypeSymbol;
@@ -36,6 +38,7 @@ import io.ballerina.projects.plugins.SyntaxNodeAnalysisContext;
 import io.ballerina.scan.Reporter;
 import io.ballerina.stdlib.mysql.compiler.Constants;
 
+import java.util.List;
 import java.util.Optional;
 
 /**
@@ -53,36 +56,50 @@ public class ClientInitializationAnalyzer implements AnalysisTask<SyntaxNodeAnal
 
     @Override
     public void perform(SyntaxNodeAnalysisContext context) {
-        if (!(context.node() instanceof ExpressionNode newExpression)
-                || !context.semanticModel().typeOf(newExpression)
-                .map(ClientInitializationAnalyzer::isMySQLClient).orElse(false)) {
+        if (!(context.node() instanceof ExpressionNode newExpression)) {
             return;
         }
+        Optional<ClassSymbol> mySQLClient = context.semanticModel().typeOf(newExpression)
+                .flatMap(ClientInitializationAnalyzer::getMySQLClient);
         Optional<SeparatedNodeList<FunctionArgumentNode>> arguments = getArguments(newExpression);
-        if (arguments.isEmpty()) {
+        if (mySQLClient.isEmpty() || arguments.isEmpty()) {
             return;
         }
         rulesEngine.executeRules(new ClientInitializationContext(reporter, getDocument(context),
-                context.semanticModel(), newExpression, arguments.get()));
+                context.semanticModel(), newExpression, getParameterNames(mySQLClient.get()), arguments.get()));
     }
 
     // Resolves through type references so that aliases such as `type Db mysql:Client;` are matched.
-    private static boolean isMySQLClient(TypeSymbol type) {
+    private static Optional<ClassSymbol> getMySQLClient(TypeSymbol type) {
         if (type instanceof UnionTypeSymbol union) {
-            return union.memberTypeDescriptors().stream().anyMatch(ClientInitializationAnalyzer::isMySQLClient);
+            return union.memberTypeDescriptors().stream()
+                    .map(ClientInitializationAnalyzer::getMySQLClient)
+                    .flatMap(Optional::stream)
+                    .findFirst();
         }
         if (type instanceof TypeReferenceTypeSymbol typeReference) {
-            return isMySQLClient(typeReference.typeDescriptor());
+            return getMySQLClient(typeReference.typeDescriptor());
         }
-        if (type instanceof ClassSymbol classSymbol) {
-            return classSymbol.getName().filter(Constants.Client.CLIENT::equals).isPresent()
-                    && classSymbol.getModule().filter(ClientInitializationAnalyzer::isMySQLModule).isPresent();
+        if (type instanceof ClassSymbol classSymbol
+                && classSymbol.getName().filter(Constants.Client.CLIENT::equals).isPresent()
+                && classSymbol.getModule().filter(ClientInitializationAnalyzer::isMySQLModule).isPresent()) {
+            return Optional.of(classSymbol);
         }
-        return false;
+        return Optional.empty();
     }
 
     private static boolean isMySQLModule(ModuleSymbol module) {
         return Constants.BALLERINAX.equals(module.id().orgName()) && Constants.MYSQL.equals(module.id().moduleName());
+    }
+
+    private static List<String> getParameterNames(ClassSymbol client) {
+        return client.initMethod()
+                .map(MethodSymbol::typeDescriptor)
+                .flatMap(FunctionTypeSymbol::params)
+                .map(parameters -> parameters.stream()
+                        .map(parameter -> parameter.getName().orElse(""))
+                        .toList())
+                .orElse(List.of());
     }
 
     private static Optional<SeparatedNodeList<FunctionArgumentNode>> getArguments(ExpressionNode newExpression) {

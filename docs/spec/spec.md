@@ -104,8 +104,8 @@ public isolated function init(string host = "localhost", string? user = "root",
 
   A property that the client sets from an `init` parameter or from another `mysql:Options` field takes priority
   over the `properties` entry of the same name, compared ignoring case, and that entry is ignored. This includes
-  the fields that have a default value (`connectTimeout`, `noAccessToProcedureBodies`), and the `url`, `user`,
-  `password`, `serverName`, `databaseName`, `port` and `portNumber` properties.
+  the fields that have a default value (`connectTimeout`, `socketTimeout`, `noAccessToProcedureBodies`), and the
+  `url`, `user`, `password`, `serverName`, `databaseName`, `port` and `portNumber` properties.
 
   The names in `properties` are driver property names, not `mysql:Options` field names. A `properties` entry
   is ignored only when the `mysql:Options` field for that driver property is given or has a default value;

@@ -25,7 +25,7 @@ function testUrlSyntaxInPlainValues() {
         host: "db.example.com",
         port: 3306,
         user: "root",
-        password: "p?a&s;s=w(o)r#d,/",
+        password: "${DB_PASSWORD}?&;=()#,/",
         database: "shop_db",
         options: {failoverConfig: {failoverServers: [{host: "replica-1.example.com", port: 3306}]}},
         connectionPool: ()

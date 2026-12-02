@@ -1,0 +1,5 @@
+[
+  {
+    "interfaces": ["com.mysql.cj.jdbc.JdbcPreparedStatement", "com.mysql.cj.jdbc.JdbcStatement"]
+  }
+]

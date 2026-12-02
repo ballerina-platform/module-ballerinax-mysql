@@ -1,5 +1,15 @@
 [
   {
     "interfaces": ["com.mysql.cj.jdbc.JdbcPreparedStatement", "com.mysql.cj.jdbc.JdbcStatement"]
+  },
+  {
+    "interfaces": [
+      "com.mysql.cj.jdbc.result.ResultSetInternalMethods",
+      "com.mysql.cj.WarningListener",
+      "com.mysql.cj.protocol.Resultset"
+    ]
+  },
+  {
+    "interfaces": ["java.sql.ResultSetMetaData"]
   }
 ]

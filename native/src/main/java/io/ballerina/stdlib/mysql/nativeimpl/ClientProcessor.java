@@ -100,7 +100,7 @@ public class ClientProcessor {
         }
 
         // Added last so that every property set from a typed option takes priority.
-        Utils.addUserProperties(options.getMapValue(Constants.Options.PROPERTIES), properties);
+        Utils.addUserProperties(options, properties);
 
         StringBuilder url = new StringBuilder("jdbc:mysql://")
                 .append(clientConfig.getStringValue(Constants.ClientConfiguration.HOST));

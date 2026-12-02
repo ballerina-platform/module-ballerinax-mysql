@@ -24,6 +24,7 @@ import io.ballerina.runtime.api.values.BString;
 
 import java.util.Arrays;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
 
 import static io.ballerina.stdlib.mysql.Constants.Options.ACCESS_TO_PROCEDURE_BODIES;
@@ -38,20 +39,29 @@ public class Utils {
     private static final Set<String> CLIENT_OWNED_PROPERTIES = Set.of("url", "user", "password", "servername",
             "databasename", "port", "portnumber");
 
+    // A typed option that is given sets its driver property, even when its value leaves the driver default.
+    private static final Map<String, BString> TYPED_OPTION_PROPERTIES = Map.of(
+            "connecttimeout", Constants.Options.CONNECT_TIMEOUT,
+            "sockettimeout", Constants.Options.SOCKET_TIMEOUT);
+
     /**
      * Adds the user-given driver properties that the client does not set itself.
      *
-     * @param userProperties the `properties` map of the options, or null
-     * @param options        the driver properties set from the typed options
+     * @param mysqlOptions the options of the client
+     * @param options      the driver properties set from the typed options
      */
-    public static void addUserProperties(BMap<BString, Object> userProperties, BMap<BString, Object> options) {
+    public static void addUserProperties(BMap mysqlOptions, BMap<BString, Object> options) {
+        BMap<BString, Object> userProperties = mysqlOptions.getMapValue(Constants.Options.PROPERTIES);
         if (userProperties == null) {
             return;
         }
         for (BString name : userProperties.getKeys()) {
             // Property names resolve to data source setters ignoring the case of the first letter, and the
             // driver keeps aliases that differ only in case.
-            boolean setByClient = CLIENT_OWNED_PROPERTIES.contains(name.getValue().toLowerCase(Locale.ROOT))
+            String lowerCaseName = name.getValue().toLowerCase(Locale.ROOT);
+            BString typedOption = TYPED_OPTION_PROPERTIES.get(lowerCaseName);
+            boolean setByClient = CLIENT_OWNED_PROPERTIES.contains(lowerCaseName)
+                    || (typedOption != null && mysqlOptions.containsKey(typedOption))
                     || Arrays.stream(options.getKeys())
                     .anyMatch(key -> key.getValue().equalsIgnoreCase(name.getValue()));
             if (!setByClient) {

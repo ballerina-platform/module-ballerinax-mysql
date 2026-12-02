@@ -1,0 +1,10 @@
+[
+  {
+    "name": "com.mysql.cj.jdbc.MysqlDataSource",
+    "allPublicMethods": true
+  },
+  {
+    "name": "com.mysql.cj.jdbc.MysqlXADataSource",
+    "allPublicMethods": true
+  }
+]

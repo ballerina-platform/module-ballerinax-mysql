@@ -20,3 +20,6 @@
 maxOpenConnections=10
 maxConnectionLifeTime=2000.5
 minIdleConnections=5
+
+[ballerinax.mysql]
+storePassword="password"

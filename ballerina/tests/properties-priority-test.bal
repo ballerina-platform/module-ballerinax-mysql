@@ -18,24 +18,26 @@ import ballerina/sql;
 import ballerina/test;
 
 final FailoverServer[] & readonly priorityFailoverServers = [{host: "localhost", port: 3305}];
+configurable string storePassword = ?;
 
 // Each case gives a driver property a value that fails the client creation when the driver receives it.
 function typedOptionPriorityCases() returns map<[Options, string, string]> {
     SecureSocket ssl = {
         mode: SSL_VERIFY_CA,
-        key: {path: clientStorePath, password: "password"},
-        cert: {path: trustStorePath, password: "password"}
+        key: {path: clientStorePath, password: storePassword},
+        cert: {path: trustStorePath, password: storePassword}
     };
     return {
         "connectTimeout": [{}, "connectTimeout", "invalid"],
         "socketTimeout": [{socketTimeout: 30}, "socketTimeout", "invalid"],
+        "socketTimeout default": [{}, "socketTimeout", "invalid"],
         "serverTimezone": [{serverTimezone: "Asia/Colombo"}, "serverTimezone", "Invalid/Zone"],
         "ssl.mode": [{ssl}, "sslMode", "INVALID"],
         "ssl.key.path": [{ssl}, "clientCertificateKeyStoreUrl", "file:/no/such/keystore.p12"],
-        "ssl.key.password": [{ssl}, "clientCertificateKeyStorePassword", "invalid"],
+        "ssl.key store secret": [{ssl}, "clientCertificateKeyStorePassword", "invalid"],
         "ssl.key type": [{ssl}, "clientCertificateKeyStoreType", "INVALID"],
         "ssl.cert.path": [{ssl}, "trustCertificateKeyStoreUrl", "file:/no/such/truststore.p12"],
-        "ssl.cert.password": [{ssl}, "trustCertificateKeyStorePassword", "invalid"],
+        "ssl.cert store secret": [{ssl}, "trustCertificateKeyStorePassword", "invalid"],
         "ssl.cert type": [{ssl}, "trustCertificateKeyStoreType", "INVALID"],
         "failoverConfig.timeBeforeRetry": [
             {failoverConfig: {failoverServers: priorityFailoverServers, timeBeforeRetry: 10}},
@@ -64,7 +66,6 @@ function testEachTypedOptionPriorityOverProperties(Options options, string name,
 // The same property values without the typed option, which shows that each value does fail the client creation.
 function propertyWithoutTypedOptionCases() returns map<[Options, string, string]> {
     return {
-        "socketTimeout": [{}, "socketTimeout", "invalid"],
         "serverTimezone": [{}, "serverTimezone", "Invalid/Zone"],
         "ssl.mode": [{}, "sslMode", "INVALID"],
         "ssl.key.path": [{ssl: {mode: SSL_REQUIRED}}, "clientCertificateKeyStoreUrl", "file:/no/such/keystore.p12"],

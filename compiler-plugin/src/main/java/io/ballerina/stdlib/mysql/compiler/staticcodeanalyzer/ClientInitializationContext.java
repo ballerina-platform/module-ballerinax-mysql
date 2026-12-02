@@ -1,0 +1,100 @@
+/*
+ * Copyright (c) 2026, WSO2 LLC. (http://www.wso2.org)
+ *
+ * WSO2 LLC. licenses this file to you under the Apache License,
+ * Version 2.0 (the "License");
+ * You may not use this file except
+ * in compliance with the License.
+ * You may obtain a copy of the License at
+ *
+ *    http://www.apache.org/licenses/LICENSE-2.0
+ *
+ * Unless required by applicable law or agreed to in writing,
+ * software distributed under the License is distributed on an
+ * "AS IS" BASIS, WITHOUT WARRANTIES OR CONDITIONS OF ANY
+ * KIND, either express or implied. See the License for the
+ * specific language governing permissions and limitations
+ * under the License.
+ */
+
+package io.ballerina.stdlib.mysql.compiler.staticcodeanalyzer;
+
+import io.ballerina.compiler.api.SemanticModel;
+import io.ballerina.compiler.api.symbols.Symbol;
+import io.ballerina.compiler.syntax.tree.ExpressionNode;
+import io.ballerina.compiler.syntax.tree.FunctionArgumentNode;
+import io.ballerina.compiler.syntax.tree.NamedArgumentNode;
+import io.ballerina.compiler.syntax.tree.PositionalArgumentNode;
+import io.ballerina.compiler.syntax.tree.SeparatedNodeList;
+import io.ballerina.projects.Document;
+import io.ballerina.scan.Reporter;
+import io.ballerina.tools.diagnostics.Location;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+
+/**
+ * Represents the context of a {@code mysql:Client} initialization being analyzed.
+ */
+public class ClientInitializationContext {
+
+    private static final String QUOTED_IDENTIFIER_PREFIX = "'";
+
+    private final Reporter reporter;
+    private final Document document;
+    private final SemanticModel semanticModel;
+    private final Location initializationLocation;
+    private final List<ExpressionNode> positionalArguments;
+    private final Map<String, ExpressionNode> namedArguments;
+
+    public ClientInitializationContext(Reporter reporter, Document document, SemanticModel semanticModel,
+                                       ExpressionNode newExpression,
+                                       SeparatedNodeList<FunctionArgumentNode> arguments) {
+        this.reporter = reporter;
+        this.document = document;
+        this.semanticModel = semanticModel;
+        this.initializationLocation = newExpression.location();
+        List<ExpressionNode> positional = new ArrayList<>();
+        Map<String, ExpressionNode> named = new HashMap<>();
+        for (FunctionArgumentNode argument : arguments) {
+            if (argument instanceof PositionalArgumentNode positionalArgument) {
+                positional.add(positionalArgument.expression());
+            } else if (argument instanceof NamedArgumentNode namedArgument) {
+                named.put(unquote(namedArgument.argumentName().name().text()), namedArgument.expression());
+            }
+        }
+        this.positionalArguments = List.copyOf(positional);
+        this.namedArguments = Map.copyOf(named);
+    }
+
+    private static String unquote(String identifier) {
+        return identifier.startsWith(QUOTED_IDENTIFIER_PREFIX) ? identifier.substring(1) : identifier;
+    }
+
+    public Location getInitializationLocation() {
+        return this.initializationLocation;
+    }
+
+    /**
+     * Get the argument for a parameter, whether it was passed by name or by position.
+     */
+    public Optional<ExpressionNode> getArgument(int position, String parameterName) {
+        ExpressionNode named = this.namedArguments.get(parameterName);
+        if (named != null) {
+            return Optional.of(named);
+        }
+        return position < this.positionalArguments.size()
+                ? Optional.of(this.positionalArguments.get(position)) : Optional.empty();
+    }
+
+    public Optional<Symbol> getSymbol(ExpressionNode expression) {
+        return this.semanticModel.symbol(expression);
+    }
+
+    public void reportIssue(Location location, int ruleId) {
+        this.reporter.reportIssue(this.document, location, ruleId);
+    }
+}

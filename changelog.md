@@ -9,6 +9,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - Upgrade CDC dependencies to the Debezium 3.5.1-compatible release line.
 
+### Fixed
+- [Report the `ballerinax/mysql:1` scan rule only on `mysql:Client` initializations with an empty password instead of on unrelated function calls](https://github.com/ballerina-platform/ballerina-library/issues/9964)
+
 ## [1.18.0] - 2026-04-03
 
 ### Added

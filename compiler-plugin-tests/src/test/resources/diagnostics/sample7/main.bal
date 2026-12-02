@@ -40,5 +40,8 @@ public function main() returns error? {
         failoverConfig: {failoverServers: [], timeBeforeRetry: -0x1, queriesBeforeRetry: 99999999999}
     };
     mysql:FailoverConfig failover = {failoverServers: [], timeBeforeRetry: zero, queriesBeforeRetry: -99999999999};
-    _ = [c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, options, failover];
+    mysql:Client c12 = check new ("url", connectionPool = {
+        maxConnectionLifeTime: 29.999999999999999999999999999999999d});
+    mysql:Client c13 = check new ("url", options = {connectTimeout: -1e-6144d});
+    _ = [c0, c1, c2, c3, c4, c5, c6, c7, c8, c9, c10, c11, options, failover, c12, c13];
 }

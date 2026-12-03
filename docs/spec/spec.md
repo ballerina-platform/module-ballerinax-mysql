@@ -218,7 +218,7 @@ The URL is `jdbc:mysql://db.example.com:3307/shop` ([§3.4](#34-connection-url) 
     5. `failoverConfig`: as specified in [§6.3](#63-behaviour).
 3. A time value is converted to milliseconds by converting the `decimal` to a 64-bit floating-point number, multiplying it by `1000`, and truncating towards zero.
 4. The connector gives the pool no pool property of its own. The time a client waits for a connection from the pool is set by the `connectionTimeout` field of the pool configuration alone ([SQL §4.7](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#47-pool-creation)), and `connectTimeout` never makes the initializer fail by itself.
-5. No other driver property can be set through the client. The driver defaults apply to all others.
+5. No other driver property can be set through `mysql:Options`, and the driver defaults apply to all others, except properties set through URL syntax in `host` or `database` ([§3.4](#34-connection-url)).
 
 ### 4.4. XA data source
 
@@ -277,8 +277,8 @@ The options are not validated at run time, except that the initializer logs a wa
 2. When `ssl` is given, the connector sets `sslMode` to `mode` and `allowPublicKeyRetrieval` to its value.
 3. When `key` is given, the connector sets `clientCertificateKeyStoreUrl` to `file:` followed by its `path`, `clientCertificateKeyStorePassword` to its `password`, and `clientCertificateKeyStoreType` to `PKCS12`.
 4. When `cert` is given, the connector sets `trustCertificateKeyStoreUrl`, `trustCertificateKeyStorePassword` and `trustCertificateKeyStoreType` in the same way.
-5. The key store and trust store files are read by the driver when a connection is opened, not when the initializer is called.
-6. When `cert` is given and `mode` is `SSL_PREFERRED`, the trust store is not used: the server certificate is not verified, and the connection is encrypted whenever the server supports encryption. A program that gives `cert` to verify the server MUST set `mode` to `SSL_VERIFY_CA` or `SSL_VERIFY_IDENTITY` ([§13](#13-security-considerations)).
+5. The key store and trust store files are read by the driver when a connection is opened and the TLS mode uses them (rule 6), not when the initializer is called.
+6. When `cert` is given and `mode` is `SSL_PREFERRED`, the trust store is not used: the server certificate is not verified, and the connection is encrypted whenever the server supports encryption. A program that gives `cert` to verify the server MUST set `mode` to `SSL_VERIFY_CA` or `SSL_VERIFY_IDENTITY` ([§13](#13-security-considerations)). Driver properties set through URL syntax ([§3.4](#34-connection-url)) can change this; for example, `fipsCompliantJsse=true` makes the driver verify the certificate also with `SSL_PREFERRED`.
 
 #### 5.3.1. Example: Verified TLS
 
@@ -688,7 +688,7 @@ The package ships the following static code rules, which the Ballerina scan tool
 
 ## 15. Planned changes
 
-This section is informative. It lists behaviour changes planned for the next major version; the rest of this specification describes the current release.
+This section is informative. It lists behaviour changes planned for the next major version; the rest of this specification describes the behaviour of the current major version. Where a release behaves differently, the difference is a bug in that release, tracked in [ballerina-library#9985](https://github.com/ballerina-platform/ballerina-library/issues/9985).
 
 | Change | Affected rule | Current behaviour | Planned behaviour | How to keep the current behaviour |
 |---|---|---|---|---|

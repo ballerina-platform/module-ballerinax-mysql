@@ -277,7 +277,7 @@ The options are not validated at run time, except that the initializer logs a wa
 2. When `ssl` is given, the connector sets `sslMode` to `mode` and `allowPublicKeyRetrieval` to its value.
 3. When `key` is given, the connector sets `clientCertificateKeyStoreUrl` to `file:` followed by its `path`, `clientCertificateKeyStorePassword` to its `password`, and `clientCertificateKeyStoreType` to `PKCS12`.
 4. When `cert` is given, the connector sets `trustCertificateKeyStoreUrl`, `trustCertificateKeyStorePassword` and `trustCertificateKeyStoreType` in the same way.
-5. The key store and trust store files are read by the driver when a connection is opened and the TLS mode uses them (rule 6), not when the initializer is called.
+5. The key store and trust store files are read by the driver when a connection is opened, including the first connection that the initializer opens, and only when the TLS mode uses them (rule 6).
 6. When `cert` is given and `mode` is `SSL_PREFERRED`, the trust store is not used: the server certificate is not verified, and the connection is encrypted whenever the server supports encryption. A program that gives `cert` to verify the server MUST set `mode` to `SSL_VERIFY_CA` or `SSL_VERIFY_IDENTITY` ([§13](#13-security-considerations)). Driver properties set through URL syntax ([§3.4](#34-connection-url)) can change this; for example, `fipsCompliantJsse=true` makes the driver verify the certificate also with `SSL_PREFERRED`.
 
 #### 5.3.1. Example: Verified TLS

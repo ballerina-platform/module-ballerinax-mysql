@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - [Report the `ballerinax/mysql:1` scan rule only on `mysql:Client` initializations with an empty password instead of on unrelated function calls](https://github.com/ballerina-platform/ballerina-library/issues/9964)
+- [Read `TIMESTAMP` columns into tuple targets, `BIGINT UNSIGNED` values above 2^63 − 1 into `string` targets, and `BIT(n)` columns with n > 1 into `int` and `string` targets with their full value](https://github.com/ballerina-platform/ballerina-library/issues/10056)
 
 ## [1.18.0] - 2026-04-03
 

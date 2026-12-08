@@ -25,15 +25,21 @@ import io.ballerina.runtime.api.values.BMap;
 import io.ballerina.runtime.api.values.BObject;
 import io.ballerina.runtime.api.values.BString;
 import io.ballerina.stdlib.mysql.utils.ModuleUtils;
+import io.ballerina.stdlib.sql.exception.ConversionError;
 import io.ballerina.stdlib.sql.exception.DataError;
 import io.ballerina.stdlib.sql.exception.TypeMismatchError;
 import io.ballerina.stdlib.sql.parameterprocessor.DefaultResultParameterProcessor;
 import io.ballerina.stdlib.sql.utils.Utils;
 
 import java.math.BigDecimal;
+import java.math.BigInteger;
 import java.math.MathContext;
+import java.sql.ResultSet;
+import java.sql.ResultSetMetaData;
+import java.sql.SQLException;
 import java.sql.Time;
 import java.sql.Timestamp;
+import java.sql.Types;
 import java.time.LocalDateTime;
 import java.time.LocalTime;
 
@@ -48,6 +54,7 @@ import static io.ballerina.stdlib.time.util.Constants.ANALOG_GIGA;
  */
 public class MysqlResultParameterProcessor extends DefaultResultParameterProcessor {
     private static final MysqlResultParameterProcessor instance = new MysqlResultParameterProcessor();
+    private static final String BIT_TYPE_NAME = "BIT";
     private static final BObject iteratorObject = ValueCreator.createObjectValue(
             ModuleUtils.getModule(), "CustomResultIterator");
 
@@ -132,10 +139,54 @@ public class MysqlResultParameterProcessor extends DefaultResultParameterProcess
                 case TypeTags.INT_TAG:
                     return sqlTimestamp.getTime();
                 case TypeTags.INTERSECTION_TAG:
+                case TypeTags.TUPLE_TAG:
                     return Utils.createTimeStruct(timestamp.getTime());
             }
         }
         return null;
+    }
+
+    @Override
+    public Object processLongResult(ResultSet resultSet, int columnIndex, int sqlType, Type ballerinaType)
+            throws DataError, SQLException {
+        if (ballerinaType.getTag() == TypeTags.STRING_TAG && isUnsignedBigInt(resultSet, columnIndex)) {
+            String value = resultSet.getString(columnIndex);
+            return value == null ? null : fromString(value);
+        }
+        return super.processLongResult(resultSet, columnIndex, sqlType, ballerinaType);
+    }
+
+    @Override
+    public Object processBooleanResult(ResultSet resultSet, int columnIndex, int sqlType, Type ballerinaType)
+            throws DataError, SQLException {
+        int typeTag = ballerinaType.getTag();
+        if (typeTag != TypeTags.INT_TAG && typeTag != TypeTags.STRING_TAG) {
+            return super.processBooleanResult(resultSet, columnIndex, sqlType, ballerinaType);
+        }
+        ResultSetMetaData metaData = resultSet.getMetaData();
+        int bitCount = metaData.getPrecision(columnIndex);
+        if (!BIT_TYPE_NAME.equalsIgnoreCase(metaData.getColumnTypeName(columnIndex)) || bitCount <= 1) {
+            return super.processBooleanResult(resultSet, columnIndex, sqlType, ballerinaType);
+        }
+        byte[] bytes = resultSet.getBytes(columnIndex);
+        if (bytes == null) {
+            return null;
+        }
+        BigInteger value = new BigInteger(1, bytes);
+        if (typeTag == TypeTags.STRING_TAG) {
+            String digits = value.toString(2);
+            return fromString("0".repeat(Math.max(0, bitCount - digits.length())) + digits);
+        }
+        if (value.bitLength() > Long.SIZE - 1) {
+            throw new ConversionError(columnIndex, value.toString(), ballerinaType.toString(),
+                    "value is out of the range of 'int'");
+        }
+        return value.longValue();
+    }
+
+    private static boolean isUnsignedBigInt(ResultSet resultSet, int columnIndex) throws SQLException {
+        ResultSetMetaData metaData = resultSet.getMetaData();
+        return metaData.getColumnType(columnIndex) == Types.BIGINT && !metaData.isSigned(columnIndex);
     }
 
     @Override

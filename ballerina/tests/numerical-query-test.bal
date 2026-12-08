@@ -286,3 +286,112 @@ function testQueryFromNullTable() returns error? {
     test:assertEquals(returnData["NUMERIC_TYPE"], ());
     test:assertEquals(returnData["REAL_TYPE"], ());
 }
+
+type OpenRow record {};
+
+type BigIntUnsignedString record {|
+    int id;
+    string? bigint_unsigned_type;
+|};
+
+type BitAsInt record {|
+    int id;
+    int? bit8_type;
+    int? bit12_type;
+    int? bool_type;
+|};
+
+type BitAsString record {|
+    int id;
+    string? bit8_type;
+    string? bit12_type;
+|};
+
+type BitAsBoolean record {|
+    int id;
+    boolean? bit8_type;
+    boolean? bit12_type;
+    boolean? bool_type;
+|};
+
+@test:Config {
+    groups: ["query", "query-numeric-params"]
+}
+function testBigIntUnsignedIntoString() returns error? {
+    Client dbClient = check new (host, user, password, database, port);
+    string maxValue = check dbClient->queryRow(
+        `SELECT BIGINT_UNSIGNED_TYPE FROM UnsignedAndBitTypes WHERE ID = 1`);
+    BigIntUnsignedString[] rows = check from BigIntUnsignedString row in dbClient->query(
+        `SELECT ID, BIGINT_UNSIGNED_TYPE FROM UnsignedAndBitTypes ORDER BY ID`, BigIntUnsignedString) select row;
+    check dbClient.close();
+    test:assertEquals(maxValue, "18446744073709551615");
+    test:assertEquals(rows, [
+        {id: 1, bigint_unsigned_type: "18446744073709551615"},
+        {id: 2, bigint_unsigned_type: ()},
+        {id: 3, bigint_unsigned_type: "42"}
+    ]);
+}
+
+@test:Config {
+    groups: ["query", "query-numeric-params"]
+}
+function testBigIntUnsignedIntoInt() returns error? {
+    Client dbClient = check new (host, user, password, database, port);
+    int smallValue = check dbClient->queryRow(`SELECT BIGINT_UNSIGNED_TYPE FROM UnsignedAndBitTypes WHERE ID = 3`);
+    int|sql:Error maxValue = dbClient->queryRow(`SELECT BIGINT_UNSIGNED_TYPE FROM UnsignedAndBitTypes WHERE ID = 1`);
+    check dbClient.close();
+    test:assertEquals(smallValue, 42);
+    test:assertTrue(maxValue is sql:DatabaseError, "Expected sql:DatabaseError for a value above the int range.");
+}
+
+@test:Config {
+    groups: ["query", "query-numeric-params"]
+}
+function testBitColumnsIntoInt() returns error? {
+    Client dbClient = check new (host, user, password, database, port);
+    BitAsInt[] rows = check from BitAsInt row in dbClient->query(
+        `SELECT ID, BIT8_TYPE, BIT12_TYPE, BOOL_TYPE FROM UnsignedAndBitTypes ORDER BY ID`, BitAsInt) select row;
+    int bit8 = check dbClient->queryRow(`SELECT BIT8_TYPE FROM UnsignedAndBitTypes WHERE ID = 1`);
+    check dbClient.close();
+    test:assertEquals(rows, [
+        {id: 1, bit8_type: 5, bit12_type: 2561, bool_type: 1},
+        {id: 2, bit8_type: (), bit12_type: (), bool_type: ()},
+        {id: 3, bit8_type: 0, bit12_type: 0, bool_type: 0}
+    ]);
+    test:assertEquals(bit8, 5);
+}
+
+@test:Config {
+    groups: ["query", "query-numeric-params"]
+}
+function testBitColumnsIntoString() returns error? {
+    Client dbClient = check new (host, user, password, database, port);
+    BitAsString[] rows = check from BitAsString row in dbClient->query(
+        `SELECT ID, BIT8_TYPE, BIT12_TYPE FROM UnsignedAndBitTypes ORDER BY ID`, BitAsString) select row;
+    string bit12 = check dbClient->queryRow(`SELECT BIT12_TYPE FROM UnsignedAndBitTypes WHERE ID = 1`);
+    check dbClient.close();
+    test:assertEquals(rows, [
+        {id: 1, bit8_type: "00000101", bit12_type: "101000000001"},
+        {id: 2, bit8_type: (), bit12_type: ()},
+        {id: 3, bit8_type: "00000000", bit12_type: "000000000000"}
+    ]);
+    test:assertEquals(bit12, "101000000001");
+}
+
+@test:Config {
+    groups: ["query", "query-numeric-params"]
+}
+function testBitColumnsIntoBoolean() returns error? {
+    Client dbClient = check new (host, user, password, database, port);
+    BitAsBoolean[] rows = check from BitAsBoolean row in dbClient->query(
+        `SELECT ID, BIT8_TYPE, BIT12_TYPE, BOOL_TYPE FROM UnsignedAndBitTypes ORDER BY ID`, BitAsBoolean) select row;
+    record {}[] openRows = check from record {} row in dbClient->query(
+        `SELECT BIT8_TYPE, BIT12_TYPE FROM UnsignedAndBitTypes WHERE ID = 1`, OpenRow) select row;
+    check dbClient.close();
+    test:assertEquals(rows, [
+        {id: 1, bit8_type: true, bit12_type: true, bool_type: true},
+        {id: 2, bit8_type: (), bit12_type: (), bool_type: ()},
+        {id: 3, bit8_type: false, bit12_type: false, bool_type: false}
+    ]);
+    test:assertEquals(openRows, [{BIT8_TYPE: true, BIT12_TYPE: true}]);
+}

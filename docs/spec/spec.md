@@ -140,8 +140,8 @@ The connector builds the URL as follows:
 2. If `port` is greater than `0`, `:` and `port` are appended.
 3. If `options` has a `failoverConfig`, `,` and each failover host as `<host>:<port>` are appended, separated by `,`, in the order of `failoverServers` ([§6](#6-server-failover)).
 4. If `database` is neither `()` nor `""`, `/` and `database` are appended.
-5. The connector does not validate, escape or encode `host`, `database`, or the `host` of a failover host: each is inserted into the URL as given, and the driver interprets any URL syntax it contains as further URL parts. For example, `database` `"shop?allowMultiQueries=true"` sets the driver property `allowMultiQueries`. These values MUST therefore be trusted input ([§13](#13-security-considerations)).
-6. When `host`, `database` or the `host` of a failover host contains one of the characters `/`, `?`, `&`, `;`, `=`, `(`, `)`, `#` and `,`, the initializer logs a warning before the pool is created, and then builds the URL as stated in rules 1–5. The warning does not change the outcome of the initializer.
+5. The connector does not escape or encode `host`, `database`, or the `host` of a failover host: each is inserted into the URL as given. These values MUST be trusted input ([§13](#13-security-considerations)).
+6. When `host`, `database` or the `host` of a failover host contains one of the characters `/`, `?`, `&`, `;`, `=`, `(`, `)`, `#` and `,`, the initializer returns an `sql:ApplicationError` before the pool is created. The values are checked in the order `host`, `database`, then the failover hosts in the order of `failoverServers`, and the message names the field of the first value that contains such a character, and that character, but not the value. Driver properties are set through `properties` ([§4.3](#43-driver-properties) rule 6).
 
 The URL, the driver options map, the user, the password and the data source class form the pool key of the client ([SQL §4.6](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#46-pool-selection)); which clients share a pool is specified there.
 
@@ -164,7 +164,9 @@ These conditions are those of the runtime checks of [SQL §4.7](https://github.c
 | Condition | Error |
 |---|---|
 | The data source class cannot be loaded (no driver) | `sql:ApplicationError`, returned by the initializer |
+| `host`, `database` or the `host` of a failover host contains URL syntax ([§3.4](#34-connection-url) rule 6) | `sql:ApplicationError`, returned by the initializer |
 | `failoverServers` is empty | `sql:ApplicationError`, returned by the initializer ([§6.5](#65-errors)) |
+| A `properties` entry is not a property of the data source class, or the driver rejects its value ([§4.3](#43-driver-properties) rule 6) | `sql:ApplicationError`, returned by the initializer ([SQL §4.10](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#410-errors)) |
 | The first connection cannot be opened, including an unreachable host, failed authentication and a failed TLS handshake | As specified in [SQL §4.10](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#410-errors): an `sql:ApplicationError` when `initializationFailTimeout` is greater than `0`, otherwise an `sql:DatabaseError` |
 | Any other failure | As specified in [SQL §15](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#15-errors) |
 
@@ -206,6 +208,7 @@ The URL is `jdbc:mysql://db.example.com:3307/shop` ([§3.4](#34-connection-url) 
 | `socketTimeout` | `decimal` | `0` | Timeout for each read and write on the connection's socket. A value that is not positive after conversion to milliseconds, including a negative value, means the driver's default, which is no timeout ([§4.6](#46-errors)). |
 | `serverTimezone` | `string` | absent | Time zone of the server, a time zone ID such as `"UTC"`, `"Asia/Colombo"` or `"+05:30"`, used by the driver to convert date and time values ([§8.4](#84-time-zones)). Absent means the driver's default, which converts no values. |
 | `noAccessToProcedureBodies` | `boolean` | `false` | When `true`, a call of a procedure whose parameter metadata the driver cannot read treats every parameter as an INOUT `VARCHAR` parameter instead of failing ([§9.2](#92-behaviour) rule 4). |
+| `properties` | `map<string\|int\|boolean>` | absent | Further driver properties, each named as a property of the Connector/J data source, such as `allowMultiQueries` ([§4.3](#43-driver-properties) rule 6). Absent means none. |
 
 ### 4.3. Driver properties
 
@@ -218,7 +221,13 @@ The URL is `jdbc:mysql://db.example.com:3307/shop` ([§3.4](#34-connection-url) 
     5. `failoverConfig`: as specified in [§6.3](#63-behaviour).
 3. A time value is converted to milliseconds by converting the `decimal` to a 64-bit floating-point number, multiplying it by `1000`, and truncating towards zero.
 4. The connector gives the pool no pool property of its own. The time a client waits for a connection from the pool is set by the `connectionTimeout` field of the pool configuration alone ([SQL §4.7](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#47-pool-creation)), and `connectTimeout` never makes the initializer fail by itself.
-5. No other driver property can be set through `mysql:Options`, and the driver defaults apply to all others, except properties set through URL syntax in `host` or `database` ([§3.4](#34-connection-url)).
+5. No other driver property can be set through `mysql:Options` except through `properties` (rule 6), and the driver defaults apply to all others.
+6. When `properties` is given, the connector sets each of its entries as a driver property with the entry's name and value, after the properties of rule 2, except an entry that is ignored. An entry is ignored when its name, compared ignoring case:
+    1. is the name of a driver property set by rule 2, [§5.3](#53-behaviour) or [§6.3](#63-behaviour) rule 2;
+    2. is `connectTimeout` or `socketTimeout`, also when rule 2 sets no property for that field; or
+    3. is `url`, `user`, `password`, `serverName`, `databaseName`, `port` or `portNumber`.
+
+   An entry whose name is not a property of the data source class, or whose value the driver rejects, makes the initializer return an `sql:ApplicationError` ([SQL §4.7](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#47-pool-creation) step 7).
 
 ### 4.4. XA data source
 
@@ -237,7 +246,7 @@ A `failoverConfig` field whose value is a mapping constructor is checked as spec
 
 ### 4.6. Errors
 
-The options are not validated at run time, except that the initializer logs a warning, before the pool is created, when `connectTimeout` or `socketTimeout` is negative; such a value then means the driver's default, as stated in [§4.2](#42-configuration). A value that the driver rejects when a connection is opened is reported as a failure to open a connection ([§3.7](#37-errors)), except a negative `timeBeforeRetry` or `queriesBeforeRetry` of `failoverConfig`, which makes the initializer return an `sql:ApplicationError` whatever `initializationFailTimeout` is ([§6.5](#65-errors)).
+The options are not validated at run time, except for the `properties` entries ([§4.3](#43-driver-properties) rule 6), and except that the initializer logs a warning, before the pool is created, when `connectTimeout` or `socketTimeout` is negative; such a value then means the driver's default, as stated in [§4.2](#42-configuration). A value that the driver rejects when a connection is opened is reported as a failure to open a connection ([§3.7](#37-errors)), except a negative `timeBeforeRetry` or `queriesBeforeRetry` of `failoverConfig`, which makes the initializer return an `sql:ApplicationError` whatever `initializationFailTimeout` is ([§6.5](#65-errors)).
 
 ### 4.7. Interactions
 
@@ -278,7 +287,7 @@ The options are not validated at run time, except that the initializer logs a wa
 3. When `key` is given, the connector sets `clientCertificateKeyStoreUrl` to `file:` followed by its `path`, `clientCertificateKeyStorePassword` to its `password`, and `clientCertificateKeyStoreType` to `PKCS12`.
 4. When `cert` is given, the connector sets `trustCertificateKeyStoreUrl`, `trustCertificateKeyStorePassword` and `trustCertificateKeyStoreType` in the same way.
 5. The key store and trust store files are read by the driver when a connection is opened, including the first connection that the initializer opens, and only when the TLS mode uses them (rule 6).
-6. When `cert` is given and `mode` is `SSL_PREFERRED`, the trust store is not used: the server certificate is not verified, and the connection is encrypted whenever the server supports encryption. A program that gives `cert` to verify the server MUST set `mode` to `SSL_VERIFY_CA` or `SSL_VERIFY_IDENTITY` ([§13](#13-security-considerations)). Driver properties set through URL syntax ([§3.4](#34-connection-url)) can change this; for example, `fipsCompliantJsse=true` makes the driver verify the certificate also with `SSL_PREFERRED`.
+6. When `cert` is given and `mode` is `SSL_PREFERRED`, the trust store is not used: the server certificate is not verified, and the connection is encrypted whenever the server supports encryption. A program that gives `cert` to verify the server MUST set `mode` to `SSL_VERIFY_CA` or `SSL_VERIFY_IDENTITY` ([§13](#13-security-considerations)). Driver properties set through `properties` ([§4.3](#43-driver-properties) rule 6) can change this; for example, `fipsCompliantJsse=true` makes the driver verify the certificate also with `SSL_PREFERRED`.
 
 #### 5.3.1. Example: Verified TLS
 
@@ -672,7 +681,7 @@ The listener returns the errors of the `ballerinax/cdc` library ([CDC §3.2](htt
 ## 13. Security considerations
 
 1. The security considerations of [SQL §18](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#18-security-considerations) apply. The user and password are part of the pool key ([§3.4](#34-connection-url)), so a client never uses connections opened with the credentials of another client ([SQL §4.6](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#46-pool-selection) rule 6).
-2. `host`, `database` and the failover hosts are placed in the connection URL without validation or escaping, so a value containing URL syntax can change the server, the database or driver properties, such as `allowMultiQueries`, which lets one `execute` call run several statements, or `sslMode`. They MUST be trusted input; for each of them that contains URL syntax characters, the initializer logs a warning that names the field, not its value ([§3.4](#34-connection-url) rules 5 and 6).
+2. `host`, `database` and the failover hosts are placed in the connection URL without escaping, and they select the server and the database, so they MUST be trusted input. A value containing URL syntax characters is rejected, so it cannot set driver properties; the error message names the field, not its value ([§3.4](#34-connection-url) rules 5 and 6). `properties` can set any driver property that rule 6 of [§4.3](#43-driver-properties) does not ignore, such as `allowMultiQueries`, which lets one `execute` call run several statements, or `sslMode` when `ssl` is absent, so it MUST also be trusted input.
 3. Server verification is opt-in, following the Ballerina convention that the minimal configuration connects without further settings: without `ssl`, and with `SSL_PREFERRED`, which is the default of `mode`, or `SSL_REQUIRED`, the server certificate is not verified, also when `cert` is given ([§5.3](#53-behaviour) rule 6). In these cases the connection is not protected against an attacker who can intercept it. `SSL_VERIFY_CA` verifies the certificate chain against the trust store, and `SSL_VERIFY_IDENTITY` also the host name. With `SSL_PREFERRED`, the connection is unencrypted when the server does not support encryption, and with `SSL_DISABLED` it is never encrypted.
 4. `allowPublicKeyRetrieval` `true` lets the driver accept the server's RSA public key from the server on an unencrypted connection, so an attacker who can intercept the connection can obtain the password.
 5. The key store and trust store passwords, and `password`, are passed to the driver as data source properties; they do not appear in the metric tags ([§11.2](#112-metric-tags)), but `host` and `database` do.
@@ -692,7 +701,6 @@ This section is informative. It lists behaviour changes planned for the next maj
 
 | Change | Affected rule | Current behaviour | Planned behaviour | How to keep the current behaviour |
 |---|---|---|---|---|
-| URL syntax in connection parameters is rejected | [§3.4](#34-connection-url) rule 6 | A warning is logged, and the value is inserted into the URL as given. | The initializer returns an `sql:ApplicationError` when `host`, `database` or the `host` of a failover host contains one of the listed characters. | Not possible. Remove the characters, and set driver properties through the fields of `mysql:Options`. |
 | Negative timeouts are rejected | [§4.6](#46-errors), [§4.2](#42-configuration) | A negative `connectTimeout` or `socketTimeout` logs a warning and means the driver's default, no timeout. | The initializer returns an `sql:ApplicationError`. | Give `0`, which also means the driver's default. |
 | `cert` is accepted only with a mode that verifies the server | [§5.2](#52-configuration), [§5.3](#53-behaviour) rule 6 | `cert` is accepted with every `mode`; with `SSL_PREFERRED`, the default, or `SSL_REQUIRED`, the trust store is not used and the server certificate is not verified. | The type of `mysql:SecureSocket` accepts `cert` only when `mode` is `SSL_VERIFY_CA` or `SSL_VERIFY_IDENTITY`, so a `cert` with another mode, or with no `mode`, is a compile-time error. | Give no `cert` with `SSL_PREFERRED` or `SSL_REQUIRED`. |
 | `BIT(n)` with n > 1 is read as bytes by default | [§8.3](#83-mysql-column-types) `BIT(n)` row | The default type in an open record is `boolean`, and a `boolean` target gets `true` for every non-zero value. | The default type is `byte[]`, and a `boolean` target is rejected. | Read the column with an `int` or `byte[]` target, or convert it in SQL, as in `b <> 0`. |

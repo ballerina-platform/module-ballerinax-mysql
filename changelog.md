@@ -11,6 +11,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - [Report the `ballerinax/mysql:1` scan rule only on `mysql:Client` initializations with an empty password instead of on unrelated function calls](https://github.com/ballerina-platform/ballerina-library/issues/9964)
+- [Return an `sql:ApplicationError` from the client initializer when `connectTimeout` or `socketTimeout` is negative](https://github.com/ballerina-platform/ballerina-library/issues/10070)
 
 ## [1.18.0] - 2026-04-03
 

@@ -227,3 +227,24 @@ function testColumnAlias() returns error? {
     test:assertEquals(counter, 1, "Expected only one data row.");
     check dbClient.close();
 }
+
+type ResultTimestampTuple record {
+    [int, decimal] TIMESTAMP_TYPE;
+    time:Utc DATETIME_TYPE;
+};
+
+@test:Config {
+    groups: ["query", "query-complex-params"]
+}
+function testTimestampIntoTuple() returns error? {
+    Client dbClient = check new (host, user, password, complexQueryDb, port);
+    _ = check dbClient->execute(`Insert into DateTimeTypes (ROW_ID, DATE_TYPE, TIME_TYPE, TIMESTAMP_TYPE, DATETIME_TYPE)
+         values (3,'2017-05-23','14:15:23','2017-01-25 16:33:55','2017-01-25 16:33:55')`);
+    ResultTimestampTuple result = check dbClient->queryRow(
+        `SELECT TIMESTAMP_TYPE, DATETIME_TYPE from DateTimeTypes where ROW_ID = 3`);
+    [int, decimal] tupleValue = check dbClient->queryRow(
+        `SELECT TIMESTAMP_TYPE from DateTimeTypes where ROW_ID = 3`);
+    check dbClient.close();
+    test:assertEquals(result.TIMESTAMP_TYPE, result.DATETIME_TYPE);
+    test:assertEquals(tupleValue, result.DATETIME_TYPE);
+}

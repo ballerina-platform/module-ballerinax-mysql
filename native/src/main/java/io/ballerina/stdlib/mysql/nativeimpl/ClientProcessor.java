@@ -20,6 +20,7 @@ package io.ballerina.stdlib.mysql.nativeimpl;
 
 import io.ballerina.runtime.api.creators.ValueCreator;
 import io.ballerina.runtime.api.values.BArray;
+import io.ballerina.runtime.api.values.BDecimal;
 import io.ballerina.runtime.api.values.BMap;
 import io.ballerina.runtime.api.values.BObject;
 import io.ballerina.runtime.api.values.BString;
@@ -56,6 +57,14 @@ public class ClientProcessor {
             options = ValueCreator.createMapValue();
         }
         if (!options.isEmpty()) {
+            for (BString timeoutOption : new BString[]{Constants.Options.CONNECT_TIMEOUT,
+                    Constants.Options.SOCKET_TIMEOUT}) {
+                Object timeout = options.get(timeoutOption);
+                if (timeout instanceof BDecimal && ((BDecimal) timeout).decimalValue().signum() < 0) {
+                    return ErrorGenerator.getSQLApplicationError(
+                            "The '" + timeoutOption.getValue() + "' option cannot be negative.");
+                }
+            }
             Utils.processOptionsMap(options, properties);
             if (properties.containsKey(Constants.DatabaseProps.CONNECT_TIMEOUT)) {
                 poolProperties = new Properties();

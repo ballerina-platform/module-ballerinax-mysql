@@ -182,3 +182,25 @@ function testServerFailoverFailure() returns error? {
         test:assertFail("Initialising connection with server failover params failure expected.");
     }
 }
+
+@test:Config {
+    groups: ["connection", "connection-init"]
+}
+function testWithNegativeTimeouts() {
+    decimal negativeTimeout = -1;
+    Options connectTimeoutOptions = {connectTimeout: negativeTimeout};
+    Client|sql:Error dbClient = new (host, user, password, connectDB, port, connectTimeoutOptions);
+    if dbClient is sql:ApplicationError {
+        test:assertEquals(dbClient.message(), "The 'connectTimeout' option cannot be negative.");
+    } else {
+        test:assertFail("Initialising a client with a negative connectTimeout should fail.");
+    }
+
+    Options socketTimeoutOptions = {socketTimeout: negativeTimeout};
+    dbClient = new (host, user, password, connectDB, port, socketTimeoutOptions);
+    if dbClient is sql:ApplicationError {
+        test:assertEquals(dbClient.message(), "The 'socketTimeout' option cannot be negative.");
+    } else {
+        test:assertFail("Initialising a client with a negative socketTimeout should fail.");
+    }
+}

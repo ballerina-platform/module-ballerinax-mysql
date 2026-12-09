@@ -227,7 +227,7 @@ The URL is `jdbc:mysql://db.example.com:3307/shop` ([§3.4](#34-connection-url) 
     2. is `connectTimeout` or `socketTimeout`, also when rule 2 sets no property for that field; or
     3. is `url`, `user`, `password`, `serverName`, `databaseName`, `port` or `portNumber`.
 
-   An entry whose name is not a property of the data source class, or whose value the driver rejects, makes the initializer return an `sql:ApplicationError` ([SQL §4.7](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#47-pool-creation) step 7).
+   When the names of two entries are equal ignoring case, only the first entry in the iteration order of `properties` is set; the other is ignored. An entry whose name is not a property of the data source class, or whose value the driver rejects, makes the initializer return an `sql:ApplicationError` ([SQL §4.7](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#47-pool-creation) step 7).
 
 ### 4.4. XA data source
 

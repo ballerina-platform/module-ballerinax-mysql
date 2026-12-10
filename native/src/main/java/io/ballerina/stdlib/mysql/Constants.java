@@ -63,6 +63,7 @@ public final class Constants {
         public static final BString SERVER_TIMEZONE = StringUtils.fromString("serverTimezone");
         public static final BString ACCESS_TO_PROCEDURE_BODIES = StringUtils.fromString("noAccessToProcedureBodies");
         public static final BString FAILOVER_CONFIG = StringUtils.fromString("failoverConfig");
+        public static final BString PROPERTIES = StringUtils.fromString("properties");
 
     }
 

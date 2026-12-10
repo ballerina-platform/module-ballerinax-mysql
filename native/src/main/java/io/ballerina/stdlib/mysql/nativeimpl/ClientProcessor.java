@@ -20,6 +20,7 @@ package io.ballerina.stdlib.mysql.nativeimpl;
 
 import io.ballerina.runtime.api.creators.ValueCreator;
 import io.ballerina.runtime.api.values.BArray;
+import io.ballerina.runtime.api.values.BError;
 import io.ballerina.runtime.api.values.BMap;
 import io.ballerina.runtime.api.values.BObject;
 import io.ballerina.runtime.api.values.BString;
@@ -98,6 +99,13 @@ public class ClientProcessor {
             properties.put(Constants.DatabaseProps.FAILOVER_READONLY, failoverReadOnlyMode);
 
         }
+
+        BError propertyNamesError = Utils.checkPropertyNames(options);
+        if (propertyNamesError != null) {
+            return propertyNamesError;
+        }
+        // Added last so that every property set from a typed option takes priority.
+        Utils.addUserProperties(options, properties);
 
         StringBuilder url = new StringBuilder("jdbc:mysql://")
                 .append(clientConfig.getStringValue(Constants.ClientConfiguration.HOST));

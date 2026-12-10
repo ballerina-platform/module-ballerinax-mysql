@@ -25,10 +25,10 @@ import io.ballerina.runtime.api.values.BString;
 import io.ballerina.stdlib.sql.utils.ErrorGenerator;
 
 import java.util.Arrays;
-import java.util.HashMap;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 
 import static io.ballerina.stdlib.mysql.Constants.Options.ACCESS_TO_PROCEDURE_BODIES;
 
@@ -58,9 +58,10 @@ public class Utils {
         if (userProperties == null) {
             return null;
         }
-        Map<String, String> names = new HashMap<>();
+        // Same equivalence as String.equalsIgnoreCase, which filters the entries the client sets itself.
+        Map<String, String> names = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
         for (BString name : userProperties.getKeys()) {
-            String previous = names.putIfAbsent(name.getValue().toLowerCase(Locale.ROOT), name.getValue());
+            String previous = names.putIfAbsent(name.getValue(), name.getValue());
             if (previous != null) {
                 // Either entry would win by map order, which map equality ignores.
                 return ErrorGenerator.getSQLApplicationError("The properties entries '" + previous + "' and '"

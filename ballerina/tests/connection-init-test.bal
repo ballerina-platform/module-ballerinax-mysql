@@ -90,6 +90,12 @@ function testWithCaseVariantPropertyNames() {
     );
     test:assertTrue(dbClient is sql:ApplicationError,
         "Property names that are equal ignoring case should fail the initialisation.");
+    // U+0131 dotless i is equal to I ignoring case.
+    dbClient = new (user = user, password = password, database = connectDB, port = port,
+        options = {properties: {applicationName: "first", "applıcatıonName": "second"}}
+    );
+    test:assertTrue(dbClient is sql:ApplicationError,
+        "Property names that are equal ignoring case should fail the initialisation.");
 }
 
 @test:Config {

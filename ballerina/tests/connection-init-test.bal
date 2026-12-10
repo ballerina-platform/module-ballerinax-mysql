@@ -84,6 +84,17 @@ function testWithProperties() returns error? {
 @test:Config {
     groups: ["connection", "connection-init"]
 }
+function testWithCaseVariantPropertyNames() {
+    Client|sql:Error dbClient = new (user = user, password = password, database = connectDB, port = port,
+        options = {properties: {applicationName: "first", ApplicationName: "second"}}
+    );
+    test:assertTrue(dbClient is sql:ApplicationError,
+        "Property names that are equal ignoring case should fail the initialisation.");
+}
+
+@test:Config {
+    groups: ["connection", "connection-init"]
+}
 function testWithUnknownProperty() {
     Client|sql:Error dbClient = new (user = user, password = password, database = connectDB, port = port,
         options = {properties: {noSuchProperty: "value"}}

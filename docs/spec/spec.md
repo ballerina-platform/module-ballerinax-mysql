@@ -166,6 +166,7 @@ These conditions are those of the runtime checks of [SQL §4.7](https://github.c
 | The data source class cannot be loaded (no driver) | `sql:ApplicationError`, returned by the initializer |
 | `host`, `database` or the `host` of a failover host contains URL syntax ([§3.4](#34-connection-url) rule 6) | `sql:ApplicationError`, returned by the initializer |
 | `failoverServers` is empty | `sql:ApplicationError`, returned by the initializer ([§6.5](#65-errors)) |
+| Two `properties` entries have names that are equal ignoring case ([§4.3](#43-driver-properties) rule 6) | `sql:ApplicationError`, returned by the initializer ([SQL §4.10](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#410-errors)) |
 | A `properties` entry is not a property of the data source class, or the driver rejects its value ([§4.3](#43-driver-properties) rule 6) | `sql:ApplicationError`, returned by the initializer ([SQL §4.10](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#410-errors)) |
 | The first connection cannot be opened, including an unreachable host, failed authentication and a failed TLS handshake | As specified in [SQL §4.10](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#410-errors): an `sql:ApplicationError` when `initializationFailTimeout` is greater than `0`, otherwise an `sql:DatabaseError` |
 | Any other failure | As specified in [SQL §15](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#15-errors) |
@@ -227,7 +228,7 @@ The URL is `jdbc:mysql://db.example.com:3307/shop` ([§3.4](#34-connection-url) 
     2. is `connectTimeout` or `socketTimeout`, also when rule 2 sets no property for that field; or
     3. is `url`, `user`, `password`, `serverName`, `databaseName`, `port` or `portNumber`.
 
-   When the names of two entries are equal ignoring case, only the first entry in the iteration order of `properties` is set; the other is ignored. An entry whose name is not a property of the data source class, or whose value the driver rejects, makes the initializer return an `sql:ApplicationError` ([SQL §4.7](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#47-pool-creation) step 7).
+   When the names of two entries of `properties` are equal ignoring case, the initializer returns an `sql:ApplicationError` before the pool is created, also when the entries would be ignored. An entry whose name is not a property of the data source class, or whose value the driver rejects, makes the initializer return an `sql:ApplicationError` ([SQL §4.7](https://github.com/ballerina-platform/module-ballerina-sql/blob/master/docs/spec/spec.md#47-pool-creation) step 7).
 
 ### 4.4. XA data source
 

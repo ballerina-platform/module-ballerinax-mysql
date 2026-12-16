@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Changed
+- Updated the minimum required Ballerina distribution to 2201.14.2 (Swan Lake Update 14) with Java 25 support, and cdc to 1.6.0, which adds CDC observability
+
+## [1.19.0] - 2026-07-31
+
+### Changed
 - Upgrade CDC dependencies to the Debezium 3.5.1-compatible release line.
 
 ### Fixed

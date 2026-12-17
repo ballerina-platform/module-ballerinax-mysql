@@ -202,8 +202,8 @@ The URL is `jdbc:mysql://db.example.com:3307/shop` ([§3.4](#34-connection-url) 
 | `ssl` | `mysql:SecureSocket` | absent | TLS configuration ([§5](#5-ssltls)). Absent means the driver's default TLS behaviour. |
 | `failoverConfig` | `mysql:FailoverConfig` | absent | Failover hosts ([§6](#6-server-failover)). |
 | `useXADatasource` | `boolean` | `false` | When `true`, the XA data source class is used ([§4.4](#44-xa-data-source)). |
-| `connectTimeout` | `decimal` | `30` | Timeout for opening a socket connection to the server. A value that is not positive after conversion to milliseconds ([§4.3](#43-driver-properties) rule 3), including a negative value, means the driver's default, which is no timeout ([§4.6](#46-errors)). |
-| `socketTimeout` | `decimal` | `0` | Timeout for each read and write on the connection's socket. A value that is not positive after conversion to milliseconds, including a negative value, means the driver's default, which is no timeout ([§4.6](#46-errors)). |
+| `connectTimeout` | `decimal` | `30` | Timeout for opening a socket connection to the server. A value that is not positive after conversion to milliseconds ([§4.3](#43-driver-properties) rule 3) means the driver's default, which is no timeout. A negative value makes the initializer return an `sql:ApplicationError` ([§4.6](#46-errors)). |
+| `socketTimeout` | `decimal` | `0` | Timeout for each read and write on the connection's socket. A value that is not positive after conversion to milliseconds means the driver's default, which is no timeout. A negative value makes the initializer return an `sql:ApplicationError` ([§4.6](#46-errors)). |
 | `serverTimezone` | `string` | absent | Time zone of the server, a time zone ID such as `"UTC"`, `"Asia/Colombo"` or `"+05:30"`, used by the driver to convert date and time values ([§8.4](#84-time-zones)). Absent means the driver's default, which converts no values. |
 | `noAccessToProcedureBodies` | `boolean` | `false` | When `true`, a call of a procedure whose parameter metadata the driver cannot read treats every parameter as an INOUT `VARCHAR` parameter instead of failing ([§9.2](#92-behaviour) rule 4). |
 
@@ -237,7 +237,7 @@ A `failoverConfig` field whose value is a mapping constructor is checked as spec
 
 ### 4.6. Errors
 
-The options are not validated at run time, except that the initializer logs a warning, before the pool is created, when `connectTimeout` or `socketTimeout` is negative; such a value then means the driver's default, as stated in [§4.2](#42-configuration). A value that the driver rejects when a connection is opened is reported as a failure to open a connection ([§3.7](#37-errors)), except a negative `timeBeforeRetry` or `queriesBeforeRetry` of `failoverConfig`, which makes the initializer return an `sql:ApplicationError` whatever `initializationFailTimeout` is ([§6.5](#65-errors)).
+The options are not validated at run time, except that the initializer returns an `sql:ApplicationError`, before the pool is created, when `connectTimeout` or `socketTimeout` is negative. A value that the driver rejects when a connection is opened is reported as a failure to open a connection ([§3.7](#37-errors)), except a negative `timeBeforeRetry` or `queriesBeforeRetry` of `failoverConfig`, which makes the initializer return an `sql:ApplicationError` whatever `initializationFailTimeout` is ([§6.5](#65-errors)).
 
 ### 4.7. Interactions
 
@@ -693,7 +693,6 @@ This section is informative. It lists behaviour changes planned for the next maj
 | Change | Affected rule | Current behaviour | Planned behaviour | How to keep the current behaviour |
 |---|---|---|---|---|
 | URL syntax in connection parameters is rejected | [§3.4](#34-connection-url) rule 6 | A warning is logged, and the value is inserted into the URL as given. | The initializer returns an `sql:ApplicationError` when `host`, `database` or the `host` of a failover host contains one of the listed characters. | Not possible. Remove the characters, and set driver properties through the fields of `mysql:Options`. |
-| Negative timeouts are rejected | [§4.6](#46-errors), [§4.2](#42-configuration) | A negative `connectTimeout` or `socketTimeout` logs a warning and means the driver's default, no timeout. | The initializer returns an `sql:ApplicationError`. | Give `0`, which also means the driver's default. |
 | `cert` is accepted only with a mode that verifies the server | [§5.2](#52-configuration), [§5.3](#53-behaviour) rule 6 | `cert` is accepted with every `mode`; with `SSL_PREFERRED`, the default, or `SSL_REQUIRED`, the trust store is not used and the server certificate is not verified. | The type of `mysql:SecureSocket` accepts `cert` only when `mode` is `SSL_VERIFY_CA` or `SSL_VERIFY_IDENTITY`, so a `cert` with another mode, or with no `mode`, is a compile-time error. | Give no `cert` with `SSL_PREFERRED` or `SSL_REQUIRED`. |
 | `BIT(n)` with n > 1 is read as bytes by default | [§8.3](#83-mysql-column-types) `BIT(n)` row | The default type in an open record is `boolean`, and a `boolean` target gets `true` for every non-zero value. | The default type is `byte[]`, and a `boolean` target is rejected. | Read the column with an `int` or `byte[]` target, or convert it in SQL, as in `b <> 0`. |
 | `BIGINT UNSIGNED` events carry decimals | [§12.3](#123-behaviour) rule 6 | With `PRECISE`, a value appears as a base64 string unless `decodePreciseDecimals` is `true`. | `decodePreciseDecimals` defaults to `true`, so a value appears as a `decimal`. | Set `decodePreciseDecimals: false`. |

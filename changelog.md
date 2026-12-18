@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- [Add a message, a hint and metadata to the static code analysis rule, and name the empty password of each issue with scan tool 1.0.0 or later](https://github.com/ballerina-platform/module-ballerinax-mysql/pull/1466)
+
 ### Changed
 - Updated the minimum required Ballerina distribution to 2201.14.2 (Swan Lake Update 14) with Java 25 support, and cdc to 1.6.0, which adds CDC observability
 

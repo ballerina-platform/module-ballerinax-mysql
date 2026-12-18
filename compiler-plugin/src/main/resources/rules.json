@@ -1,7 +1,56 @@
 [
   {
-    "id":  1,
+    "id": 1,
     "kind": "VULNERABILITY",
-    "description": "A secure password should be used when connecting to a database"
+    "severity": "MEDIUM",
+    "name": "A secure password should be used when connecting to a database",
+    "description": "A MySQL client is created with an empty password.",
+    "fullDescription": "A database account without a password lets anyone who can reach the database server connect with the privileges of that account, so the data and every operation the account allows are open to them.",
+    "message": "The MySQL client is created with an empty password.",
+    "hint": "Use a strong password, read from a configurable variable without a default value.",
+    "remediationEffort": "EASY",
+    "tags": [
+      "mysql",
+      "authentication"
+    ],
+    "standards": {
+      "cwe": [
+        258,
+        521
+      ],
+      "owasp": [
+        {
+          "year": 2025,
+          "categories": [
+            7
+          ]
+        }
+      ]
+    },
+    "examples": {
+      "noncompliant": [
+        {
+          "code": "import ballerinax/mysql;\n\nfinal mysql:Client dbClient = check new (\"localhost\", \"root\", \"\", \"orders\", 3306); // Noncompliant\n"
+        }
+      ],
+      "compliant": [
+        {
+          "description": "Read the password from a configurable variable without a default value.",
+          "code": "import ballerinax/mysql;\n\nconfigurable string dbPassword = ?;\n\nfinal mysql:Client dbClient = check new (\"localhost\", \"root\", dbPassword, \"orders\", 3306);\n"
+        }
+      ]
+    },
+    "lifecycle": {
+      "added": {
+        "distribution": "2201.12.0",
+        "scanTool": "0.5.0",
+        "library": "1.16.0"
+      }
+    },
+    "extensions": {
+      "sonar": {
+        "cleanCodeAttribute": "TRUSTWORTHY"
+      }
+    }
   }
 ]

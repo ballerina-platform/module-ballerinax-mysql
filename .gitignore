@@ -57,3 +57,4 @@ examples/**/Config.toml
 
 compiler-plugin-test/**/target
 compiler-plugin/**/rules.json
+compiler-plugin-tests/**/Dependencies.toml

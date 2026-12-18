@@ -18,35 +18,19 @@
 
 package io.ballerina.stdlib.mysql.compiler.staticcodeanalyzer;
 
-import io.ballerina.scan.Rule;
-
-import static io.ballerina.scan.RuleKind.VULNERABILITY;
-import static io.ballerina.stdlib.mysql.compiler.staticcodeanalyzer.RuleFactory.createRule;
-
 /**
- * Represents static code rules specific to the Ballerina MySQL package.
+ * Identifies the static code rules of the Ballerina MySQL connector, which are defined in {@code rules.json}.
  */
 public enum MySQLRule {
-    USE_SECURE_PASSWORD(createRule(1, "A secure password should be used when connecting " +
-            "to a database", VULNERABILITY));
+    USE_SECURE_PASSWORD(1);
 
-    private final Rule rule;
+    private final int id;
 
-    MySQLRule(Rule rule) {
-        this.rule = rule;
+    MySQLRule(int id) {
+        this.id = id;
     }
 
     public int getId() {
-        return this.rule.numericId();
-    }
-
-    public Rule getRule() {
-        return this.rule;
-    }
-
-    @Override
-    public String toString() {
-        return "{\"id\":" + this.getId() + ", \"kind\":\"" + this.rule.kind() + "\"," +
-                " \"description\" : \"" + this.rule.description() + "\"}";
+        return this.id;
     }
 }

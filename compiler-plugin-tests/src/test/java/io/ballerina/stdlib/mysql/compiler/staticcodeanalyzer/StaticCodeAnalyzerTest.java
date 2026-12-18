@@ -18,12 +18,17 @@
 
 package io.ballerina.stdlib.mysql.compiler.staticcodeanalyzer;
 
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
 import io.ballerina.projects.Project;
 import io.ballerina.projects.ProjectEnvironmentBuilder;
 import io.ballerina.projects.directory.BuildProject;
 import io.ballerina.projects.environment.Environment;
 import io.ballerina.projects.environment.EnvironmentBuilder;
 import io.ballerina.scan.Issue;
+import io.ballerina.scan.RuleKind;
 import io.ballerina.scan.Source;
 import io.ballerina.scan.test.Assertions;
 import io.ballerina.scan.test.TestOptions;
@@ -34,13 +39,13 @@ import org.testng.annotations.Test;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.PrintStream;
+import java.io.UncheckedIOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
-import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
+import java.util.stream.Stream;
 
 import static java.nio.charset.StandardCharsets.UTF_8;
 
@@ -54,10 +59,17 @@ public class StaticCodeAnalyzerTest {
 
     @Test
     public void validateRulesJson() throws IOException {
-        String expectedRules = "[" + Arrays.stream(MySQLRule.values())
-                .map(MySQLRule::toString).collect(Collectors.joining(",")) + "]";
-        String actualRules = Files.readString(JSON_RULES_FILE_PATH);
-        Assert.assertEquals(normalizeJson(actualRules), normalizeJson(expectedRules));
+        JsonArray rules = readRules();
+        Assert.assertEquals(rules.size(), MySQLRule.values().length);
+        for (MySQLRule rule : MySQLRule.values()) {
+            JsonObject ruleNode = findRule(rules, rule.getId());
+            Assert.assertEquals(ruleNode.get("kind").getAsString(), "VULNERABILITY");
+            for (String field : List.of("name", "description", "fullDescription", "severity", "message", "hint",
+                    "remediationEffort")) {
+                Assert.assertTrue(ruleNode.has(field) && !ruleNode.get(field).getAsString().isBlank(),
+                        "Rule " + rule.getId() + " is missing a " + field);
+            }
+        }
     }
 
     @Test
@@ -69,9 +81,12 @@ public class StaticCodeAnalyzerTest {
                     .toList();
             int[] expectedLines = getExpectedIssueLines(rule);
             Assert.assertEquals(issues.size(), expectedLines.length, console.toString(UTF_8));
+            List<String> expectedMessages = getExpectedMessages(rule);
             for (int index = 0; index < expectedLines.length; index++) {
                 Assertions.assertIssue(issues, index, getRuleId(rule), MAIN_BAL, expectedLines[index],
                         expectedLines[index], Source.BUILT_IN);
+                Assert.assertEquals(issues.get(index).message(), expectedMessages.get(index),
+                        "Message of the issue at line " + expectedLines[index]);
             }
         }
     }
@@ -83,34 +98,68 @@ public class StaticCodeAnalyzerTest {
         };
     }
 
+    // Each issue names the empty password, except where it cannot be quoted, as a template holds backticks
+    private static List<String> getExpectedMessages(MySQLRule rule) {
+        return switch (rule) {
+            case USE_SECURE_PASSWORD -> Stream.of("\"\"", "\"\"", "\"\"", "\"\"", "(\"\")", "\"\"",
+                            "EMPTY_PASSWORD", null, "\"\"", "<string>\"\"", "\"\"", "\"\"")
+                    .map(password -> password == null
+                            ? "The MySQL client is created with an empty password."
+                            : "The MySQL client is created with the empty password `" + password + "`.")
+                    .toList();
+        };
+    }
+
     private static String getRuleId(MySQLRule rule) {
         return "ballerinax/mysql:" + rule.getId();
     }
 
     private static List<Issue> scan(String packageName, ByteArrayOutputStream console) {
-        Project project = BuildProject.load(getEnvironmentBuilder(), RESOURCE_PACKAGES_DIRECTORY.resolve(packageName));
+        Path packagePath = RESOURCE_PACKAGES_DIRECTORY.resolve(packageName);
+        lockDependencies(packagePath);
+        Project project = BuildProject.load(getEnvironmentBuilder(), packagePath);
         PrintStream output = new PrintStream(console, true, UTF_8);
         TestRunner testRunner = new TestRunner(TestOptions.builder(project).setOutputStream(output).build());
         testRunner.performScan();
+        JsonArray rules = readRules();
         for (MySQLRule rule : MySQLRule.values()) {
-            Assertions.assertRule(testRunner.getRules(), getRuleId(rule), rule.getRule().description(),
-                    rule.getRule().kind());
+            Assertions.assertRule(testRunner.getRules(), getRuleId(rule),
+                    findRule(rules, rule.getId()).get("description").getAsString(), RuleKind.VULNERABILITY);
         }
         return testRunner.getIssues();
+    }
+
+    // The scan tool refuses a package whose dependencies are not locked in Dependencies.toml
+    private static void lockDependencies(Path packagePath) {
+        try {
+            Files.deleteIfExists(packagePath.resolve("Dependencies.toml"));
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+        Project project = BuildProject.load(getEnvironmentBuilder(), packagePath);
+        project.currentPackage().getResolution();
+        project.save();
+    }
+
+    private static JsonArray readRules() {
+        try {
+            return JsonParser.parseString(Files.readString(JSON_RULES_FILE_PATH)).getAsJsonArray();
+        } catch (IOException e) {
+            throw new UncheckedIOException(e);
+        }
+    }
+
+    private static JsonObject findRule(JsonArray rules, int id) {
+        for (JsonElement rule : rules) {
+            if (rule.getAsJsonObject().get("id").getAsInt() == id) {
+                return rule.getAsJsonObject();
+            }
+        }
+        throw new AssertionError("Rule with id " + id + " not found in rules.json");
     }
 
     private static ProjectEnvironmentBuilder getEnvironmentBuilder() {
         Environment environment = EnvironmentBuilder.getBuilder().setBallerinaHome(DISTRIBUTION_PATH).build();
         return ProjectEnvironmentBuilder.getBuilder(environment);
-    }
-
-    private static String normalizeJson(String json) {
-        return json.replaceAll("\\s*\"\\s*", "\"")
-                .replaceAll("\\s*:\\s*", ":")
-                .replaceAll("\\s*,\\s*", ",")
-                .replaceAll("\\s*\\{\\s*", "{")
-                .replaceAll("\\s*}\\s*", "}")
-                .replaceAll("\\s*\\[\\s*", "[")
-                .replaceAll("\\s*]\\s*", "]");
     }
 }

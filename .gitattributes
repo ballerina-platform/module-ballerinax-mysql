@@ -1,2 +1,7 @@
 # Ensure all Java files use LF.
 *.java eol=lf
+
+# Ensure test fixtures and rules.json use LF, so the character offsets the scan
+# tool reports do not depend on the checkout platform.
+*.bal eol=lf
+*.json eol=lf

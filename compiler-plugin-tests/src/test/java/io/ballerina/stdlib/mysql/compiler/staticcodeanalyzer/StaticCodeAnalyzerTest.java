@@ -65,7 +65,7 @@ public class StaticCodeAnalyzerTest {
             JsonObject ruleNode = findRule(rules, rule.getId());
             Assert.assertEquals(ruleNode.get("kind").getAsString(), "VULNERABILITY");
             for (String field : List.of("name", "description", "fullDescription", "severity", "message", "hint",
-                    "remediationEffort")) {
+                    "remediationEffort", "helpUri")) {
                 Assert.assertTrue(ruleNode.has(field) && !ruleNode.get(field).getAsString().isBlank(),
                         "Rule " + rule.getId() + " is missing a " + field);
             }

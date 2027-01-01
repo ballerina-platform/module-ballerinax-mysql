@@ -9,6 +9,7 @@
     "message": "The MySQL client is created with an empty password.",
     "hint": "Use a strong password, read from a configurable variable without a default value.",
     "remediationEffort": "EASY",
+    "helpUri": "https://ballerina.io/learn/scan-rules/#ballerinax-mysql-1",
     "tags": [
       "mysql",
       "authentication"

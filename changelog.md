@@ -4,7 +4,7 @@ This file contains all the notable changes done to the Ballerina SQL package thr
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [Unreleased]
+## [1.19.2] - 2027-01-01
 
 ### Added
 - [Add a message, a hint and metadata to the static code analysis rule, and name the empty password of each issue with scan tool 1.0.0 or later](https://github.com/ballerina-platform/module-ballerinax-mysql/pull/1466)

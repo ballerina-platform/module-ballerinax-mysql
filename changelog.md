@@ -6,8 +6,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- [Add a message, a hint and metadata to the static code analysis rule, and name the empty password of each issue with scan tool 1.0.0 or later](https://github.com/ballerina-platform/module-ballerinax-mysql/pull/1466)
+- [Add a help URI to the static code analysis rule](https://github.com/ballerina-platform/module-ballerinax-mysql/pull/1467)
+
 ### Changed
 - Upgrade CDC dependencies to the Debezium 3.5.1-compatible release line.
+- [Upgrade Gradle to 9.5.1 and the Ballerina Gradle plugin to 4.0.0](https://github.com/ballerina-platform/module-ballerinax-mysql/pull/1451)
+
+### Fixed
+- [Bump cdc to 1.4.2 and initialize the Netty zstd classes at run time in GraalVM native images](https://github.com/ballerina-platform/module-ballerinax-mysql/pull/1457)
+- [Report the `ballerinax/mysql:1` scan rule only on `mysql:Client` initializations with an empty password instead of on unrelated function calls](https://github.com/ballerina-platform/ballerina-library/issues/9964)
 
 ## [1.18.0] - 2026-04-03
 

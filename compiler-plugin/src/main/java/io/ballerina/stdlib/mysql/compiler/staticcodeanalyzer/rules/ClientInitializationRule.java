@@ -1,5 +1,5 @@
 /*
- * Copyright (c) 2025, WSO2 LLC. (http://www.wso2.org)
+ * Copyright (c) 2026, WSO2 LLC. (http://www.wso2.org)
  *
  * WSO2 LLC. licenses this file to you under the Apache License,
  * Version 2.0 (the "License"); you may not use this file except
@@ -16,16 +16,18 @@
  * under the License.
  */
 
-package io.ballerina.stdlib.mysql.compiler.staticcodeanalyzer;
+package io.ballerina.stdlib.mysql.compiler.staticcodeanalyzer.rules;
 
-import io.ballerina.scan.Rule;
-import io.ballerina.scan.RuleKind;
+import io.ballerina.stdlib.mysql.compiler.staticcodeanalyzer.ClientInitializationContext;
 
 /**
- * {@code RuleFactory} contains the logic to create a {@link Rule}.
+ * Interface to be implemented by all {@code mysql:Client} initialization rules.
  */
-public class RuleFactory {
-    public static Rule createRule(int id, String description, RuleKind kind) {
-        return new RuleImpl(id, description, kind);
-    }
+public interface ClientInitializationRule {
+
+    void analyze(ClientInitializationContext context);
+
+    int getRuleId();
+
+    boolean isApplicable(ClientInitializationContext context);
 }

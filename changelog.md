@@ -6,6 +6,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- [Add a message, a hint and metadata to the static code analysis rule, and name the empty password of each issue with scan tool 1.0.0 or later](https://github.com/ballerina-platform/module-ballerinax-mysql/pull/1466)
+
 ### Changed
 - Upgrade CDC dependencies to the Debezium 3.5.1-compatible release line.
 

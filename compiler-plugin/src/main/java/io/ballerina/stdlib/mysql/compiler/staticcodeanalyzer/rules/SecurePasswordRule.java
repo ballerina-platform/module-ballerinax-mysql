@@ -26,6 +26,7 @@ import io.ballerina.compiler.syntax.tree.ExpressionNode;
 import io.ballerina.compiler.syntax.tree.TemplateExpressionNode;
 import io.ballerina.compiler.syntax.tree.TypeCastExpressionNode;
 import io.ballerina.stdlib.mysql.compiler.staticcodeanalyzer.ClientInitializationContext;
+import io.ballerina.stdlib.mysql.compiler.staticcodeanalyzer.ScanToolCompatibility;
 
 import static io.ballerina.stdlib.mysql.compiler.staticcodeanalyzer.MySQLRule.USE_SECURE_PASSWORD;
 
@@ -35,6 +36,9 @@ import static io.ballerina.stdlib.mysql.compiler.staticcodeanalyzer.MySQLRule.US
  */
 public class SecurePasswordRule implements ClientInitializationRule {
 
+    private static final String MESSAGE = "The MySQL client is created with the empty password `%s`.";
+    private static final String HINT =
+            "Replace `%s` with a strong password, read from a configurable variable without a default value.";
     private static final String PASSWORD_PARAM = "password";
     private static final String EMPTY_STRING_LITERAL = "\"\"";
 
@@ -42,7 +46,9 @@ public class SecurePasswordRule implements ClientInitializationRule {
     public void analyze(ClientInitializationContext context) {
         context.getArgument(PASSWORD_PARAM)
                 .filter(password -> isEmptyPassword(context, password))
-                .ifPresent(password -> context.reportIssue(context.getInitializationLocation(), getRuleId()));
+                .map(ScanToolCompatibility::code)
+                .ifPresent(password -> context.reportIssue(context.getInitializationLocation(), getRuleId(), MESSAGE,
+                        password, HINT, password));
     }
 
     private static boolean isEmptyPassword(ClientInitializationContext context, ExpressionNode password) {
